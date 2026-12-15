@@ -56,7 +56,7 @@ export default function AboutPage() {
   return (
     <main className="flex-1">
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 md:pt-28 md:pb-24">
+      <section className="mx-auto max-w-6xl px-4 pt-20 pb-16 md:px-6 md:pt-28 md:pb-24">
         <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
           About GeekTools
         </p>
@@ -86,7 +86,7 @@ export default function AboutPage() {
       </section>
 
       {/* Stats */}
-      <section className="border-line mx-auto max-w-6xl border-t px-6 py-12">
+      <section className="border-line mx-auto max-w-6xl border-t px-4 py-12 md:px-6">
         <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
           <div>
             <p className="text-3xl font-semibold tracking-tight">{tools.length}</p>
@@ -114,7 +114,7 @@ export default function AboutPage() {
       </section>
 
       {/* Values */}
-      <section className="border-line mx-auto max-w-6xl border-t px-6 py-16">
+      <section className="border-line mx-auto max-w-6xl border-t px-4 py-12 md:px-6 md:py-16">
         <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
           Why GeekTools
         </p>
@@ -131,7 +131,7 @@ export default function AboutPage() {
       </section>
 
       {/* How it works */}
-      <section className="border-line mx-auto max-w-6xl border-t px-6 py-16">
+      <section className="border-line mx-auto max-w-6xl border-t px-4 py-12 md:px-6 md:py-16">
         <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
           How it works
         </p>
@@ -148,7 +148,7 @@ export default function AboutPage() {
       </section>
 
       {/* Categories */}
-      <section className="border-line mx-auto max-w-6xl border-t px-6 py-16">
+      <section className="border-line mx-auto max-w-6xl border-t px-4 py-12 md:px-6 md:py-16">
         <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
           What we build
         </p>
@@ -173,7 +173,7 @@ export default function AboutPage() {
       </section>
 
       {/* CTA */}
-      <section className="border-line mx-auto max-w-6xl border-t px-6 py-20 text-center">
+      <section className="border-line mx-auto max-w-6xl border-t px-4 py-20 text-center md:px-6">
         <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Ready to get to work?</h2>
         <p className="text-muted-foreground mx-auto mt-3 max-w-md text-sm leading-relaxed">
           Open any tool and start. No account, no download, no wait.

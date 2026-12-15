@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
-import { OutputEmpty } from "@/components/tools/shared/output-empty";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { TextareaInput } from "@/components/tools/shared/textarea-input";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { useToolState } from "@/lib/hooks/use-tool-state";
+import { useUrlState } from "@/lib/hooks/use-url-state";
+import { useToolShortcuts } from "@/lib/hooks/use-tool-shortcuts";
 import { copyToClipboard } from "@/lib/utils/copy";
+import { Copy, Download } from "lucide-react";
 import { downloadText } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
 
@@ -37,7 +38,7 @@ function decodeBase64(input: string): string {
   try {
     binary = atob(normalized);
   } catch {
-    throw new Error("Invalid base64 input");
+    throw new Error("That isn't valid Base64. Check for missing or extra characters.");
   }
 
   const bytes = new Uint8Array(binary.length);
@@ -48,14 +49,22 @@ function decodeBase64(input: string): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new Error("Decoded data is not valid UTF-8 text");
+    throw new Error("The decoded data isn't readable text. Check that you pasted Base64 text.");
   }
 }
 
 export function Base64Tool() {
-  const [mode, setMode] = useState<"encode" | "decode">("encode");
-  const [input, setInput] = useState("");
-  const [urlSafe, setUrlSafe] = useState(false);
+  const [urlState, setUrlState] = useUrlState({
+    input: "Hello, GeekTools! 🎉",
+    mode: "encode",
+    urlSafe: "false",
+  });
+  const mode = (urlState.mode === "decode" ? "decode" : "encode") as "encode" | "decode";
+  const input = urlState.input;
+  const urlSafe = urlState.urlSafe === "true";
+  const setInput = (value: string) => setUrlState({ input: value });
+  const setMode = (value: "encode" | "decode") => setUrlState({ mode: value });
+  const setUrlSafe = (value: boolean) => setUrlState({ urlSafe: String(value) });
 
   const { state, result, error, run, reset } = useToolState<string>();
 
@@ -77,14 +86,24 @@ export function Base64Tool() {
   };
 
   const handleDownload = () => {
-    downloadText(output, mode === "encode" ? "encoded.txt" : "decoded.txt");
-    toast.success("Downloaded");
+    const filename = mode === "encode" ? "encoded.txt" : "decoded.txt";
+    downloadText(output, filename);
+    toast.success(`Downloaded as ${filename}`);
   };
 
   const handleReset = () => {
     setInput("");
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
+  };
+
+  const handleShare = async () => {
+    const copied = await copyToClipboard(window.location.href);
+    if (copied) {
+      toast.success("Link copied — paste it anywhere");
+    } else {
+      toast.error("Copy failed");
+    }
   };
 
   const handleTryExample = () => {
@@ -107,102 +126,133 @@ export function Base64Tool() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, mode, urlSafe]);
 
+  useToolShortcuts({
+    onCopy: output ? handleCopy : undefined,
+    onDownload: output ? handleDownload : undefined,
+    onReset: handleReset,
+  });
+
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors disabled:opacity-50";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => handleModeSwitch("encode")}
-          className={`h-8 rounded-md border px-3 text-xs transition-colors ${
-            mode === "encode"
-              ? "border-line-strong bg-secondary text-foreground"
-              : "border-line bg-card text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Encode
-        </button>
-        <button
-          type="button"
-          onClick={() => handleModeSwitch("decode")}
-          className={`h-8 rounded-md border px-3 text-xs transition-colors ${
-            mode === "decode"
-              ? "border-line-strong bg-secondary text-foreground"
-              : "border-line bg-card text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Decode
-        </button>
-      </div>
-
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleTryExample}
-          className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
-        >
-          Try an example
-        </button>
-      </div>
-
-      <TextareaInput
-        value={input}
-        onChange={setInput}
-        placeholder={mode === "encode" ? "Text to encode…" : "Base64 to decode…"}
-        mono
-        minRows={8}
-        label="Input"
-        disabled={isProcessing}
-      />
-
-      {mode === "encode" ? (
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={urlSafe}
-            onChange={(e) => setUrlSafe(e.target.checked)}
-            className="border-line bg-card accent-primary h-4 w-4 rounded border"
-            disabled={isProcessing}
-          />
-          URL-safe variant (replaces + and / with - and _, removes =)
-        </label>
-      ) : null}
-
-      <ActionBar
-        onCopy={output ? handleCopy : undefined}
-        onDownload={output ? handleDownload : undefined}
-        onReset={handleReset}
-        copyDisabled={isProcessing || !output}
-        downloadDisabled={isProcessing || !output}
-      />
-
-      <div>
-        <p className="text-muted-foreground mb-2 font-mono text-[11px] tracking-[0.14em] uppercase">
-          Output
-        </p>
-        {state === "processing" ? (
-          <ProcessingIndicator />
-        ) : state === "error" ? (
-          <ErrorPanel message={error ?? "Unknown error"} />
-        ) : state === "success" && output ? (
-          <div className="flex flex-col gap-2">
-            <pre className="border-line bg-card max-h-[400px] overflow-auto rounded-md border p-3 font-mono text-xs break-all whitespace-pre-wrap">
-              {output}
-            </pre>
-            <p className="text-muted-foreground text-xs">
-              {output.length} characters · {formatBytes(new Blob([output]).size)}
-            </p>
+    <div className="flex flex-col gap-6">
+      <InputPanel
+        label="INPUT"
+        sublabel="BASE64"
+        action={
+          <div className="flex items-center gap-3">
+            <TryExample onLoad={handleTryExample} />
+            <button
+              type="button"
+              onClick={handleShare}
+              className="border-line bg-card hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs transition-colors"
+            >
+              <Copy className="h-3 w-3" />
+              Share
+            </button>
           </div>
-        ) : (
-          <OutputEmpty
-            message={
+        }
+      >
+        <div className="mb-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => handleModeSwitch("encode")}
+            className={`h-8 rounded-md border px-3 text-xs transition-colors ${
               mode === "encode"
-                ? "Encoded output will appear here."
-                : "Decoded output will appear here."
-            }
-            hint="Updates automatically as you type."
-          />
-        )}
-      </div>
+                ? "border-line-strong bg-secondary text-foreground"
+                : "border-line bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Encode to Base64
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeSwitch("decode")}
+            className={`h-8 rounded-md border px-3 text-xs transition-colors ${
+              mode === "decode"
+                ? "border-line-strong bg-secondary text-foreground"
+                : "border-line bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Decode from Base64
+          </button>
+        </div>
+
+        <TextareaInput
+          value={input}
+          onChange={setInput}
+          placeholder={
+            mode === "encode"
+              ? "Type or paste the text you want to encode…"
+              : "Paste the Base64 text you want to read…"
+          }
+          hint={
+            mode === "encode"
+              ? "The Base64 result updates as you type."
+              : "The decoded text updates as you type."
+          }
+          mono
+          minRows={8}
+          label={mode === "encode" ? "Text to encode" : "Base64 to decode"}
+          id="base64-input"
+          disabled={isProcessing}
+        />
+
+        {mode === "encode" ? (
+          <label className="mt-3 flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={urlSafe}
+              onChange={(e) => setUrlSafe(e.target.checked)}
+              className="border-line bg-card accent-primary h-4 w-4 rounded border"
+              disabled={isProcessing}
+            />
+            Make it safe for URLs (uses - and _ instead of + and /)
+          </label>
+        ) : null}
+      </InputPanel>
+
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="⇄"
+        emptyTitle={
+          mode === "encode" ? "Encoded output will appear here" : "Decoded output will appear here"
+        }
+        emptyHint="Updates automatically as you type"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Processing…"
+        action={
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleCopy} disabled={!output} className={ghostButton}>
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={!output}
+              className={ghostButton}
+            >
+              <Download className="h-3 w-3" />
+              Download
+            </button>
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <pre className="border-line bg-background max-h-[400px] overflow-auto rounded-md border p-3 font-mono text-xs break-all whitespace-pre-wrap">
+            {output}
+          </pre>
+          <p className="text-muted-foreground text-xs">
+            {output.length} characters · {formatBytes(new Blob([output]).size)}
+          </p>
+        </div>
+      </OutputPanel>
     </div>
   );
 }

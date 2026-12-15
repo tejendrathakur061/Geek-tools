@@ -88,6 +88,7 @@ export function FeedbackButton() {
               rows={4}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
+              aria-label="Feedback message"
               placeholder="Tell us what you think…"
               className="border-line bg-card text-foreground focus:border-line-strong w-full resize-y rounded-md border px-3 py-2.5 text-sm leading-relaxed outline-none"
             />
@@ -95,6 +96,7 @@ export function FeedbackButton() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              aria-label="Email (optional)"
               placeholder="Email (optional — only if you want a reply)"
               className="border-line bg-card text-foreground focus:border-line-strong h-9 w-full rounded-md border px-3 text-sm outline-none"
             />

@@ -2,8 +2,10 @@
 
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
+import { Copy, Download } from "lucide-react";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { TextareaInput } from "@/components/tools/shared/textarea-input";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { copyToClipboard } from "@/lib/utils/copy";
 import { downloadText } from "@/lib/utils/download";
 import {
@@ -16,8 +18,11 @@ import {
   WARN_TEXT_SIZE,
 } from "@/lib/utils/text";
 
+const EXAMPLE =
+  "The quick brown fox jumps over the lazy dog. This sentence contains every letter of the English alphabet.";
+
 export function WordCounterTool() {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(EXAMPLE);
   const warnedRef = useRef(false);
 
   const handleTextChange = (value: string) => {
@@ -64,12 +69,16 @@ export function WordCounterTool() {
 
   const handleDownload = () => {
     downloadText(text, "text.txt");
-    toast.success("Downloaded");
+    toast.success("Downloaded as text.txt");
   };
 
   const handleReset = () => {
     setText("");
-    toast.success("Reset");
+    toast.success("Cleared");
+  };
+
+  const handleTryExample = () => {
+    setText(EXAMPLE);
   };
 
   const cells: { value: string; label: string }[] = [
@@ -83,35 +92,66 @@ export function WordCounterTool() {
     { value: `~${stats.speakingTime} min`, label: "Speaking time" },
   ];
 
+  const hasText = text.trim().length > 0;
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors";
+
   return (
-    <div className="flex flex-col gap-4">
-      <TextareaInput
-        value={text}
-        onChange={handleTextChange}
-        placeholder="Paste or type text here…"
-        mono={false}
-        minRows={12}
-        label="Text"
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="TEXT" action={<TryExample onLoad={handleTryExample} />}>
+        <TextareaInput
+          value={text}
+          onChange={handleTextChange}
+          placeholder="Type or paste your text here to count words…"
+          hint="Start typing — words, characters, and reading time update as you go."
+          mono={false}
+          minRows={12}
+          label="Text to count"
+          id="word-counter-text"
+        />
+      </InputPanel>
 
-      {extras ? (
-        <div className="text-muted-foreground text-xs">
-          Longest word: {extras.longest || "—"} · Unique words: {extras.unique}
-        </div>
-      ) : null}
-
-      <div className="border-line bg-line grid grid-cols-2 gap-px overflow-hidden rounded-md border sm:grid-cols-3 md:grid-cols-4">
-        {cells.map((cell) => (
-          <div key={cell.label} className="bg-card flex flex-col gap-1 p-4">
-            <span className="font-mono text-2xl font-semibold tabular-nums">{cell.value}</span>
-            <span className="text-muted-foreground font-mono text-[10px] tracking-[0.12em] uppercase">
-              {cell.label}
-            </span>
+      <OutputPanel
+        state={hasText ? "success" : "idle"}
+        status="READY"
+        emptyIcon='"'
+        emptyTitle="Word count will appear here"
+        emptyHint="Start typing above"
+        action={
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleCopy} className={ghostButton}>
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button type="button" onClick={handleDownload} className={ghostButton}>
+              <Download className="h-3 w-3" />
+              Download
+            </button>
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
           </div>
-        ))}
-      </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {extras ? (
+            <div className="text-muted-foreground text-xs">
+              Longest word: {extras.longest || "—"} · Unique words: {extras.unique}
+            </div>
+          ) : null}
 
-      <ActionBar onCopy={handleCopy} onDownload={handleDownload} onReset={handleReset} />
+          <div className="border-line bg-line grid grid-cols-2 gap-px overflow-hidden rounded-md border sm:grid-cols-3 md:grid-cols-4">
+            {cells.map((cell) => (
+              <div key={cell.label} className="bg-card flex flex-col gap-1 p-4">
+                <span className="font-mono text-2xl font-semibold tabular-nums">{cell.value}</span>
+                <span className="text-muted-foreground font-mono text-[10px] tracking-[0.12em] uppercase">
+                  {cell.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </OutputPanel>
     </div>
   );
 }

@@ -1,13 +1,11 @@
 "use client";
 
 import { PDFDocument } from "pdf-lib";
-import { FileText } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -73,7 +71,7 @@ export function PdfCompressTool() {
 
       if (outBytes.byteLength >= bytes.byteLength) {
         throw new Error(
-          "Structural compression didn't reduce this file — it's already well-optimized. Try a desktop tool for image-level compression.",
+          "This PDF is already well optimized, so we can't make it smaller. Try another PDF.",
         );
       }
 
@@ -97,85 +95,99 @@ export function PdfCompressTool() {
     }
 
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success(`Downloaded as ${result.filename}`);
   };
 
   const handleReset = () => {
     setFile(null);
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="application/pdf,.pdf"
-        multiple={false}
-        maxSizeMB={200}
-        onFiles={handleFiles}
-        label="Drop a PDF here or click to browse"
-        hint="One PDF, up to 200MB"
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="PDF">
+        <FileDropzone
+          accept="application/pdf,.pdf"
+          multiple={false}
+          maxSizeMB={200}
+          onFiles={handleFiles}
+          label="Drop a PDF here or click to browse"
+          hint="One PDF, up to 200MB. Any PDF works — try one from your device."
+          disabled={isProcessing}
+        />
 
-      {file ? (
-        <div className="border-line bg-card flex items-center gap-3 rounded-md border p-3">
-          <FileText className="text-muted-foreground h-4 w-4 shrink-0" />
+        {file ? (
+          <div className="border-line bg-background mt-3 flex items-center gap-3 rounded-md border p-3">
+            <FileText className="text-muted-foreground h-4 w-4 shrink-0" />
 
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">{file.name}</p>
-            <p className="text-muted-foreground font-mono text-xs">{formatBytes(file.size)}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">{file.name}</p>
+              <p className="text-muted-foreground font-mono text-xs">{formatBytes(file.size)}</p>
+            </div>
           </div>
+        ) : null}
+
+        <div className="border-line bg-background text-muted-foreground mt-3 rounded-md border p-3 text-xs leading-relaxed">
+          <span className="text-foreground font-medium">How much smaller? </span>
+          This tool removes extra data inside the PDF. It usually saves 5–30%. It does not shrink
+          images, so scanned PDFs may not get much smaller.
         </div>
-      ) : null}
+      </InputPanel>
 
-      <div className="border-line bg-secondary/40 text-muted-foreground rounded-md border p-3 text-xs leading-relaxed">
-        <span className="text-foreground font-medium">Structural compression only. </span>
-        This removes redundant PDF structure — usually 5–30% smaller. Image-heavy PDFs will see less
-        gain. For image re-encoding, use a desktop tool like Ghostscript.
-      </div>
-
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleCompress}
           disabled={!file || isProcessing}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
-          Compress
+          Compress PDF
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {isProcessing ? <ProcessingIndicator label="COMPRESSING…" /> : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="↓"
+        emptyTitle="Your smaller PDF will appear here"
+        emptyHint="Upload a PDF, then click Compress PDF"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Compressing…"
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">
               {result.reductionPct}% smaller · {formatBytes(result.originalSize)} →{" "}
               {formatBytes(result.newSize)}
             </p>
-            <p className="text-muted-foreground text-xs">Click Download to save.</p>
+            <p className="text-muted-foreground text-xs">Click Download above to save.</p>
           </div>
         ) : null}
+      </OutputPanel>
 
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">
-            Add a PDF to make it smaller.
-          </p>
-        ) : null}
-      </div>
-
-      <details className="mt-6 text-xs">
+      <details className="text-xs">
         <summary className="text-muted-foreground hover:text-foreground cursor-pointer">
-          What this does / doesn&apos;t do
+          What this tool can and cannot do
         </summary>
         <div className="text-muted-foreground mt-2 space-y-1 leading-relaxed">
           <p>

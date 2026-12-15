@@ -1,10 +1,12 @@
 "use client";
 
 import { Command } from "cmdk";
-import { Search } from "lucide-react";
+import { Keyboard, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ToolIcon } from "@/components/tools/tool-icon";
+import { Kbd } from "@/components/ui/kbd";
+import { OPEN_SHORTCUTS_DIALOG_EVENT } from "@/components/layout/shortcuts-dialog";
 import { useRecentlyUsed } from "@/lib/hooks/use-recently-used";
 import { categories } from "@/lib/tools/categories";
 import { getToolBySlug, tools } from "@/lib/tools/registry";
@@ -71,9 +73,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               placeholder="Search tools…"
               className="text-foreground placeholder:text-muted-foreground w-full bg-transparent py-3 text-sm outline-none"
             />
-            <kbd className="border-line bg-background text-muted-foreground shrink-0 rounded border px-1 py-0.5 font-mono text-[10px]">
-              esc
-            </kbd>
+            <Kbd size="sm">Esc</Kbd>
           </div>
 
           <Command.List className="max-h-[60vh] overflow-y-auto p-2">
@@ -116,6 +116,21 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 </Command.Item>
               ))}
             </Command.Group>
+
+            <Command.Item
+              value="Keyboard shortcuts ?"
+              onSelect={() => {
+                onClose();
+                window.dispatchEvent(new CustomEvent(OPEN_SHORTCUTS_DIALOG_EVENT));
+              }}
+              className={itemClasses}
+            >
+              <Keyboard className="text-primary h-4 w-4 shrink-0" />
+              <span className="truncate">Keyboard shortcuts</span>
+              <Kbd size="sm" className="ml-auto">
+                ?
+              </Kbd>
+            </Command.Item>
           </Command.List>
         </Command>
       </div>

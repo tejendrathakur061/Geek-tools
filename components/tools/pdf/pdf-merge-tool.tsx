@@ -1,13 +1,12 @@
 "use client";
 
 import { PDFDocument } from "pdf-lib";
-import { ArrowDown, ArrowUp, FileText, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, FileText, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { StepHint } from "@/components/tools/shared/step-hint";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -168,97 +167,135 @@ export function PdfMergeTool() {
     }
 
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success("Downloaded as merged.pdf");
   };
 
   const handleReset = () => {
     setFiles([]);
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="application/pdf,.pdf"
-        multiple
-        maxSizeMB={200}
-        onFiles={handleFiles}
-        label="Drop PDF files here or click to browse"
-        hint="Two or more PDFs, up to 200MB total"
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="PDF">
+        <StepHint step={1} total={3}>
+          Upload two or more PDFs.
+        </StepHint>
+        <FileDropzone
+          accept="application/pdf,.pdf"
+          multiple
+          maxSizeMB={200}
+          onFiles={handleFiles}
+          label="Drop PDF files here or click to browse"
+          hint="Two or more PDFs, up to 200MB total. Any PDF works — try one from your device."
+          disabled={isProcessing}
+        />
 
-      {files.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          {files.map((file, index) => (
-            <div
-              key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
-              className="border-line bg-card flex items-center gap-3 rounded-md border p-3"
-            >
-              <FileText className="text-muted-foreground h-4 w-4 shrink-0" />
+        {files.length > 0 ? (
+          <StepHint step={2} total={3}>
+            Use the arrows to set the order.
+          </StepHint>
+        ) : null}
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{file.name}</p>
-                <p className="text-muted-foreground font-mono text-xs">{formatBytes(file.size)}</p>
+        {files.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            {files.map((file, index) => (
+              <div
+                key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                className="border-line bg-card flex items-center gap-3 rounded-md border p-3"
+              >
+                <FileText className="text-muted-foreground h-4 w-4 shrink-0" />
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm">{file.name}</p>
+                  <p className="text-muted-foreground font-mono text-xs">
+                    {formatBytes(file.size)}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveUp(index)}
+                    disabled={index === 0 || isProcessing}
+                    aria-label={`Move ${file.name} up`}
+                    className={iconButton}
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => moveDown(index)}
+                    disabled={index === files.length - 1 || isProcessing}
+                    aria-label={`Move ${file.name} down`}
+                    className={iconButton}
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => remove(index)}
+                    disabled={isProcessing}
+                    aria-label={`Remove ${file.name}`}
+                    className={iconButton}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
+            ))}
+          </div>
+        ) : null}
 
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => moveUp(index)}
-                  disabled={index === 0 || isProcessing}
-                  aria-label={`Move ${file.name} up`}
-                  className={iconButton}
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
+        <StepHint step={3} total={3}>
+          Click Merge PDFs, then download the result.
+        </StepHint>
+      </InputPanel>
 
-                <button
-                  type="button"
-                  onClick={() => moveDown(index)}
-                  disabled={index === files.length - 1 || isProcessing}
-                  aria-label={`Move ${file.name} down`}
-                  className={iconButton}
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  disabled={isProcessing}
-                  aria-label={`Remove ${file.name}`}
-                  className={iconButton}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
-
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleMerge}
           disabled={files.length < 2 || isProcessing}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
           Merge {files.length} PDFs
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {state === "processing" ? <ProcessingIndicator label="MERGING…" /> : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="⬓"
+        emptyTitle="Your merged PDF will appear here"
+        emptyHint="Add two or more PDFs, then click Merge PDFs"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Merging…"
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={!result}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors disabled:opacity-50"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">
               Merged · {result.pageCount} pages · {formatBytes(result.blob.size)}
@@ -272,18 +309,10 @@ export function PdfMergeTool() {
               ))}
             </ul>
 
-            <p className="text-muted-foreground text-xs">Click Download in the action bar.</p>
+            <p className="text-muted-foreground text-xs">Click Download above to save.</p>
           </div>
         ) : null}
-
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">
-            Add two PDFs to merge them into one file.
-          </p>
-        ) : null}
-      </div>
+      </OutputPanel>
     </div>
   );
 }

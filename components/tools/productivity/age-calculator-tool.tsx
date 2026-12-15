@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
-import { OutputEmpty } from "@/components/tools/shared/output-empty";
+import { Copy } from "lucide-react";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { copyToClipboard } from "@/lib/utils/copy";
 
 function todayIso(): string {
@@ -34,7 +34,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 export function AgeCalculatorTool() {
-  const [birthDate, setBirthDate] = useState("");
+  const [birthDate, setBirthDate] = useState("1990-05-15");
   const [secondDate, setSecondDate] = useState(todayIso());
 
   const result = useMemo(() => {
@@ -100,50 +100,76 @@ export function AgeCalculatorTool() {
     if (!result || result.invalid) return;
     const summary = `Born: ${birthDate}. Age: ${result.years}y ${result.months}m ${result.days}d. Next birthday in ${result.daysUntilNextBirthday} days.`;
     const copied = await copyToClipboard(summary);
-    if (copied) toast.success("Copied");
-    else toast.error("Copy failed");
+    if (copied) toast.success("Copied age summary");
+    else toast.error("Copy failed. Select the text and copy it yourself.");
   };
 
   const handleReset = () => {
     setBirthDate("");
     setSecondDate(todayIso());
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   const inputClass =
     "h-10 rounded-md border border-line bg-card px-3 text-sm focus:border-line-strong focus:outline-none";
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium">Date of birth</span>
-          <input
-            type="date"
-            value={birthDate}
-            max={todayIso()}
-            onChange={(e) => setBirthDate(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium">Age at date</span>
-          <input
-            type="date"
-            value={secondDate}
-            onChange={(e) => setSecondDate(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-      </div>
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors";
 
-      <div>
-        <p className="text-muted-foreground mb-2 font-mono text-[11px] tracking-[0.14em] uppercase">
-          Output
-        </p>
-        {result?.invalid ? (
-          <ErrorPanel message="Date of birth must be before the target date" />
-        ) : result && !result.invalid ? (
+  return (
+    <div className="flex flex-col gap-6">
+      <InputPanel
+        label="INPUT"
+        sublabel="DATE"
+        action={<TryExample onLoad={() => setBirthDate("1995-06-15")} />}
+      >
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium">Date of birth</span>
+            <span className="text-muted-foreground text-xs">Pick the day you were born.</span>
+            <input
+              type="date"
+              value={birthDate}
+              max={todayIso()}
+              onChange={(e) => setBirthDate(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium">Age at date</span>
+            <span className="text-muted-foreground text-xs">
+              Leave as today to see your current age.
+            </span>
+            <input
+              type="date"
+              value={secondDate}
+              onChange={(e) => setSecondDate(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+        </div>
+      </InputPanel>
+
+      <OutputPanel
+        state={result?.invalid ? "error" : result ? "success" : "idle"}
+        status="READY"
+        emptyIcon="◷"
+        emptyTitle="Age results will appear here"
+        emptyHint="Enter your date of birth above"
+        errorMessage="The birth date must be before the age date. Change one of the dates."
+        action={
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleCopy} className={ghostButton}>
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
+          </div>
+        }
+      >
+        {result && !result.invalid ? (
           <div className="flex flex-col gap-4">
             <div>
               <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
@@ -202,15 +228,8 @@ export function AgeCalculatorTool() {
               <p>You&apos;ve slept approximately {Math.round(result.totalDays / 3)} days.</p>
             </div>
           </div>
-        ) : (
-          <OutputEmpty
-            message="Age results will appear here."
-            hint="Enter your date of birth above."
-          />
-        )}
-      </div>
-
-      <ActionBar onCopy={handleCopy} onReset={handleReset} />
+        ) : null}
+      </OutputPanel>
     </div>
   );
 }

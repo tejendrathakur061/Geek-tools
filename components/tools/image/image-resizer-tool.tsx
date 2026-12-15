@@ -1,12 +1,10 @@
 "use client";
 
-import { ImageIcon, Link2 } from "lucide-react";
-import { useState } from "react";
+import { Download, ImageIcon, Link2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -35,7 +33,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("Failed to load image"));
+      reject(new Error("We couldn't open that image. Try another file."));
     };
     image.src = url;
   });
@@ -68,8 +66,19 @@ export function ImageResizerTool() {
   const [width, setWidth] = useState<number | "">("");
   const [height, setHeight] = useState<number | "">("");
   const [lockAspect, setLockAspect] = useState(true);
+  const [resultURL, setResultURL] = useState<string | null>(null);
 
   const { state, result, error, run, reset } = useToolState<ResizeResult>();
+
+  useEffect(() => {
+    if (!result) {
+      setResultURL(null);
+      return;
+    }
+    const url = URL.createObjectURL(result.blob);
+    setResultURL(url);
+    return () => URL.revokeObjectURL(url);
+  }, [result]);
 
   const isProcessing = state === "processing";
 
@@ -153,7 +162,7 @@ export function ImageResizerTool() {
       canvas.width = targetW;
       canvas.height = targetH;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas not supported");
+      if (!ctx) throw new Error("This browser can't resize images. Try another browser.");
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -180,7 +189,7 @@ export function ImageResizerTool() {
   const handleDownload = () => {
     if (!result) return;
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success(`Downloaded as ${result.filename}`);
   };
 
   const handleReset = () => {
@@ -189,126 +198,148 @@ export function ImageResizerTool() {
     setWidth("");
     setHeight("");
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="image/png,image/jpeg,image/jpg,image/webp,.png,.jpg,.jpeg,.webp"
-        multiple={false}
-        maxSizeMB={20}
-        onFiles={handleFiles}
-        label="Drop an image here or click to browse"
-        hint="PNG, JPEG, or WebP up to 20MB"
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="IMAGE">
+        <FileDropzone
+          accept="image/png,image/jpeg,image/jpg,image/webp,.png,.jpg,.jpeg,.webp"
+          multiple={false}
+          maxSizeMB={20}
+          onFiles={handleFiles}
+          label="Drop an image here or click to browse"
+          hint="PNG, JPEG, or WebP up to 20MB. Any image from your phone or computer works."
+          disabled={isProcessing}
+        />
 
-      {file && originalDimensions ? (
-        <div className="border-line bg-card flex items-center gap-3 rounded-md border p-3">
-          <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">{file.name}</p>
-            <p className="text-muted-foreground font-mono text-xs">
-              Original: {originalDimensions.width} × {originalDimensions.height} ·{" "}
-              {formatBytes(file.size)}
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      {file ? (
-        <div className="border-line bg-card flex flex-col gap-4 rounded-md border p-4">
-          <div className="flex items-end gap-3">
-            <label className="flex flex-1 flex-col gap-1.5">
-              <span className="text-xs font-medium">Width (px)</span>
-              <input
-                type="number"
-                value={width}
-                onChange={(e) => handleWidthChange(e.target.value)}
-                className="border-line bg-card text-foreground focus:border-line-strong h-9 rounded-md border px-3 text-sm transition-colors outline-none"
-                disabled={isProcessing}
-                min={1}
-                max={MAX_DIMENSION}
-              />
-            </label>
-
-            <button
-              type="button"
-              onClick={() => setLockAspect((v) => !v)}
-              aria-label={lockAspect ? "Unlock aspect ratio" : "Lock aspect ratio"}
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                lockAspect
-                  ? "border-line-strong bg-secondary text-foreground"
-                  : "border-line bg-card text-muted-foreground"
-              }`}
-              disabled={isProcessing}
-            >
-              <Link2 className="h-4 w-4" />
-            </button>
-
-            <label className="flex flex-1 flex-col gap-1.5">
-              <span className="text-xs font-medium">Height (px)</span>
-              <input
-                type="number"
-                value={height}
-                onChange={(e) => handleHeightChange(e.target.value)}
-                className="border-line bg-card text-foreground focus:border-line-strong h-9 rounded-md border px-3 text-sm transition-colors outline-none"
-                disabled={isProcessing}
-                min={1}
-                max={MAX_DIMENSION}
-              />
-            </label>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {[0.25, 0.5, 0.75, 1].map((factor) => (
-              <button
-                key={factor}
-                type="button"
-                onClick={() => handlePreset(factor)}
-                disabled={isProcessing}
-                className="border-line bg-card text-muted-foreground hover:text-foreground rounded-md border px-2.5 py-1 text-xs transition-colors"
-              >
-                {factor * 100}%
-              </button>
-            ))}
-          </div>
-
-          <div className="text-xs">
-            {width === "" || height === "" ? null : w < 1 || h < 1 ? (
-              <p className="text-destructive">Dimensions must be at least 1px</p>
-            ) : w > MAX_DIMENSION || h > MAX_DIMENSION ? (
-              <p className="text-destructive">Max dimension is 10000px</p>
-            ) : (
-              <p className="text-muted-foreground">
-                New size: {w} × {h} px
+        {file && originalDimensions ? (
+          <div className="border-line bg-background mt-3 flex items-center gap-3 rounded-md border p-3">
+            <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">{file.name}</p>
+              <p className="text-muted-foreground font-mono text-xs">
+                Original: {originalDimensions.width} × {originalDimensions.height} ·{" "}
+                {formatBytes(file.size)}
               </p>
-            )}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+        {file ? (
+          <div className="mt-4 flex flex-col gap-4">
+            <div className="flex items-end gap-3">
+              <label className="flex flex-1 flex-col gap-1.5">
+                <span className="text-xs font-medium">Width (px)</span>
+                <input
+                  type="number"
+                  value={width}
+                  onChange={(e) => handleWidthChange(e.target.value)}
+                  className="border-line bg-card text-foreground focus:border-line-strong h-9 rounded-md border px-3 text-sm transition-colors outline-none"
+                  disabled={isProcessing}
+                  min={1}
+                  max={MAX_DIMENSION}
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setLockAspect((v) => !v)}
+                aria-label={lockAspect ? "Unlock aspect ratio" : "Lock aspect ratio"}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                  lockAspect
+                    ? "border-line-strong bg-secondary text-foreground"
+                    : "border-line bg-card text-muted-foreground"
+                }`}
+                disabled={isProcessing}
+              >
+                <Link2 className="h-4 w-4" />
+              </button>
+
+              <label className="flex flex-1 flex-col gap-1.5">
+                <span className="text-xs font-medium">Height (px)</span>
+                <input
+                  type="number"
+                  value={height}
+                  onChange={(e) => handleHeightChange(e.target.value)}
+                  className="border-line bg-card text-foreground focus:border-line-strong h-9 rounded-md border px-3 text-sm transition-colors outline-none"
+                  disabled={isProcessing}
+                  min={1}
+                  max={MAX_DIMENSION}
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[0.25, 0.5, 0.75, 1].map((factor) => (
+                <button
+                  key={factor}
+                  type="button"
+                  onClick={() => handlePreset(factor)}
+                  disabled={isProcessing}
+                  className="border-line bg-card text-muted-foreground hover:text-foreground rounded-md border px-2.5 py-1 text-xs transition-colors"
+                >
+                  {factor * 100}%
+                </button>
+              ))}
+            </div>
+
+            <div className="text-xs">
+              {width === "" || height === "" ? null : w < 1 || h < 1 ? (
+                <p className="text-destructive">Dimensions must be at least 1px</p>
+              ) : w > MAX_DIMENSION || h > MAX_DIMENSION ? (
+                <p className="text-destructive">Max dimension is 10000px</p>
+              ) : (
+                <p className="text-muted-foreground">
+                  New size: {w} × {h} px
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </InputPanel>
+
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleResize}
           disabled={!canResize}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
-          Resize
+          Resize image
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {isProcessing ? <ProcessingIndicator label="RESIZING…" /> : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="↔"
+        emptyTitle="Your resized image will appear here"
+        emptyHint="Upload an image, set a size, then click Resize image"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Resizing…"
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">
               Resized · {result.newWidth} × {result.newHeight} · {formatBytes(result.newSize)}
@@ -316,18 +347,18 @@ export function ImageResizerTool() {
             <p className="text-muted-foreground text-xs">
               {formatBytes(result.originalSize)} → {formatBytes(result.newSize)}
             </p>
-            <p className="text-muted-foreground text-xs">Click Download to save.</p>
+            {resultURL ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={resultURL}
+                alt="Resized preview"
+                className="border-line mt-2 max-h-64 rounded-md border object-contain"
+              />
+            ) : null}
+            <p className="text-muted-foreground text-xs">Click Download above to save.</p>
           </div>
         ) : null}
-
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" && !file ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">
-            Add an image to resize it.
-          </p>
-        ) : null}
-      </div>
+      </OutputPanel>
     </div>
   );
 }

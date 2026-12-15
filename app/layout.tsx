@@ -6,6 +6,7 @@ import { CommandPaletteProvider } from "@/components/search/command-palette-prov
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { RegisterSw } from "@/components/pwa/register-sw";
+import { ShortcutsDialog } from "@/components/layout/shortcuts-dialog";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -56,10 +57,19 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <RegisterSw />
+          <ShortcutsDialog />
           <CommandPaletteProvider>
+            <a
+              href="#main-content"
+              className="focus:bg-primary focus:text-primary-foreground sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:px-3 focus:py-2"
+            >
+              Skip to main content
+            </a>
             <div className="flex min-h-screen flex-col">
               <Navbar />
-              <div className="flex flex-1 flex-col">{children}</div>
+              <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+                {children}
+              </div>
               <Footer />
             </div>
             <Toaster position="bottom-center" richColors closeButton />

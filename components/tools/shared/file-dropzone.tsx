@@ -72,6 +72,7 @@ export function FileDropzone({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [pulse, setPulse] = useState(false);
 
   const maxBytes = maxSizeMB * 1024 * 1024;
   const hintText = hint ?? `${describeAccept(accept)} up to ${maxSizeMB}MB`;
@@ -91,7 +92,7 @@ export function FileDropzone({
   const stateClass = disabled
     ? "border-line opacity-50 pointer-events-none"
     : dragging
-      ? "border-line-strong bg-secondary/60"
+      ? "border-line-strong bg-secondary/60 scale-[1.01]"
       : "border-line hover:border-line-strong hover:bg-secondary/40";
 
   return (
@@ -109,9 +110,11 @@ export function FileDropzone({
         setDragging(false);
         if (!disabled) {
           handleFiles(event.dataTransfer.files);
+          setPulse(true);
+          window.setTimeout(() => setPulse(false), 150);
         }
       }}
-      className={`bg-card flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed p-8 transition-colors ${stateClass}`}
+      className={`bg-card flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed p-8 transition-all duration-150 ${stateClass} ${pulse ? "scale-[1.02]" : ""}`}
     >
       <input
         ref={inputRef}

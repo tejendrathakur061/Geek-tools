@@ -15,7 +15,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="mx-auto max-w-md px-6 py-24 text-center">
+    <div className="mx-auto max-w-md px-4 py-24 text-center md:px-6">
       <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">Error</p>
       <h1 className="mt-2 text-2xl font-semibold">Something went wrong</h1>
       <p className="text-muted-foreground mt-2 font-mono text-sm break-words">{error.message}</p>

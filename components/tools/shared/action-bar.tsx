@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Download, RotateCcw } from "lucide-react";
+import { Check, Copy, Download, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 const buttonClass =
@@ -30,6 +30,7 @@ export function ActionBar({
   children?: React.ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -45,8 +46,14 @@ export function ActionBar({
       return;
     }
 
-    await onCopy();
     setCopied(true);
+
+    try {
+      await onCopy();
+    } catch {
+      setCopied(false);
+      return;
+    }
 
     if (timer.current !== null) {
       window.clearTimeout(timer.current);
@@ -65,9 +72,13 @@ export function ActionBar({
             type="button"
             onClick={handleCopy}
             disabled={copyDisabled}
-            className={buttonClass}
+            className={`${buttonClass} transition-all duration-150 active:scale-[0.98]`}
           >
-            <Copy className="h-3.5 w-3.5" />
+            {copied ? (
+              <Check className="h-3.5 w-3.5 transition-opacity duration-150" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 transition-opacity duration-150" />
+            )}
             {copied ? "Copied" : copyLabel}
           </button>
         ) : null}
@@ -77,7 +88,7 @@ export function ActionBar({
             type="button"
             onClick={onDownload}
             disabled={downloadDisabled}
-            className={buttonClass}
+            className={`${buttonClass} transition-all duration-150 active:scale-[0.98]`}
           >
             <Download className="h-3.5 w-3.5" />
             {downloadLabel}
@@ -87,9 +98,13 @@ export function ActionBar({
         {onReset ? (
           <button
             type="button"
-            onClick={onReset}
+            onClick={async () => {
+              setResetting(true);
+              await onReset?.();
+              window.setTimeout(() => setResetting(false), 100);
+            }}
             disabled={resetDisabled}
-            className="text-muted-foreground hover:text-foreground inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            className={`text-muted-foreground hover:text-foreground inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${resetting ? "opacity-50" : ""}`}
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {resetLabel}

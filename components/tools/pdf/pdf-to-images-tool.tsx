@@ -1,12 +1,13 @@
 "use client";
 
 import JSZip from "jszip";
+import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
+import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { StepHint } from "@/components/tools/shared/step-hint";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { readAsArrayBuffer, WARN_FILE_SIZE_BYTES } from "@/lib/utils/file";
@@ -123,12 +124,8 @@ export function PdfToImagesTool() {
       if (pages > MANY_PAGES) {
         toast.warning(`Large PDF (${pages} pages) — this may take a while`);
       }
-    } catch (thrown) {
-      toast.error(
-        thrown instanceof Error
-          ? `Could not read this PDF: ${thrown.message}`
-          : "Could not read this PDF.",
-      );
+    } catch {
+      toast.error("We couldn't read that PDF. Check that it opens and try again.");
       setFile(null);
       setPageCount(null);
     }
@@ -214,7 +211,7 @@ export function PdfToImagesTool() {
     }
 
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success(`Downloaded as ${result.filename}`);
   };
 
   const handleReset = () => {
@@ -225,96 +222,131 @@ export function PdfToImagesTool() {
     setPreviewUrl(null);
     firstPageBlob.current = null;
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="application/pdf,.pdf"
-        multiple={false}
-        maxSizeMB={200}
-        onFiles={handleFiles}
-        label="Drop a PDF here or click to browse"
-        hint="One PDF, up to 200MB"
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="PDF">
+        <StepHint step={1} total={3}>
+          Upload one PDF.
+        </StepHint>
+        <FileDropzone
+          accept="application/pdf,.pdf"
+          multiple={false}
+          maxSizeMB={200}
+          onFiles={handleFiles}
+          label="Drop a PDF here or click to browse"
+          hint="One PDF, up to 200MB. Any PDF works — try one from your device."
+          disabled={isProcessing}
+        />
 
-      {file ? (
-        <p className="text-muted-foreground font-mono text-xs">
-          {file.name} · {pageCount === null ? "reading…" : `${pageCount} pages`} ·{" "}
-          {formatBytes(file.size)}
-        </p>
-      ) : null}
+        {file ? (
+          <p className="text-muted-foreground mt-3 font-mono text-xs">
+            {file.name} · {pageCount === null ? "reading…" : `${pageCount} pages`} ·{" "}
+            {formatBytes(file.size)}
+          </p>
+        ) : null}
 
-      {file ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <p className="text-muted-foreground text-xs font-medium">Format</p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { value: "png", label: "PNG" },
-                  { value: "jpeg", label: "JPEG" },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setFormat(option.value)}
-                  disabled={isProcessing}
-                  aria-pressed={format === option.value}
-                  className={`${optionBase} ${format === option.value ? optionActive : optionIdle}`}
-                >
-                  {option.label}
-                </button>
-              ))}
+        {file ? (
+          <div className="mt-4 flex flex-col gap-3">
+            <StepHint step={2} total={3}>
+              Pick an image format.
+            </StepHint>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-muted-foreground text-xs font-medium">Image format</p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { value: "png", label: "PNG" },
+                    { value: "jpeg", label: "JPEG" },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setFormat(option.value)}
+                    disabled={isProcessing}
+                    aria-pressed={format === option.value}
+                    className={`${optionBase} ${format === option.value ? optionActive : optionIdle}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <p className="text-muted-foreground text-xs font-medium">Scale</p>
-            <div className="flex flex-wrap gap-2">
-              {([1, 2, 3] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setScale(option)}
-                  disabled={isProcessing}
-                  aria-pressed={scale === option}
-                  className={`${optionBase} ${scale === option ? optionActive : optionIdle}`}
-                >
-                  {option}x
-                </button>
-              ))}
-            </div>
-            <p className="text-muted-foreground text-xs">2x is a good default for most uses.</p>
+            <AdvancedOptions label="More options">
+              <div className="flex flex-col gap-1.5">
+                <p className="text-muted-foreground text-xs font-medium">Image size</p>
+                <div className="flex flex-wrap gap-2">
+                  {([1, 2, 3] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setScale(option)}
+                      disabled={isProcessing}
+                      aria-pressed={scale === option}
+                      className={`${optionBase} ${scale === option ? optionActive : optionIdle}`}
+                    >
+                      {option}x
+                    </button>
+                  ))}
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  2x is a good default. Higher sizes are sharper but larger.
+                </p>
+              </div>
+            </AdvancedOptions>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </InputPanel>
 
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+      <StepHint step={3} total={3}>
+        Click Convert to images, then download the ZIP.
+      </StepHint>
+
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleConvert}
           disabled={!file || isProcessing}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
-          Convert
+          Convert to images
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {state === "processing" ? (
-          <ProcessingIndicator progress={progress} label="RENDERING PAGES…" />
-        ) : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="▤"
+        emptyTitle="Your page images will appear here"
+        emptyHint="Upload a PDF, pick a format, then click Convert to images"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Rendering pages…"
+        progress={progress}
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+          >
+            <Download className="h-3 w-3" />
+            Download ZIP
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-3">
             <p className="text-sm">
               Ready · {pageCount ?? "?"} pages · {formatBytes(result.blob.size)}
@@ -334,15 +366,7 @@ export function PdfToImagesTool() {
             </p>
           </div>
         ) : null}
-
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">
-            Your page images will appear here.
-          </p>
-        ) : null}
-      </div>
+      </OutputPanel>
     </div>
   );
 }

@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { OutputEmpty } from "@/components/tools/shared/output-empty";
+import { Copy } from "lucide-react";
+import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { copyToClipboard } from "@/lib/utils/copy";
 
 const FALLBACK_TIMEZONES = [
@@ -174,8 +176,15 @@ export function TimezoneConverterTool() {
       lines.push(`${zone}: ${f.time} ${f.date} (${f.offset})`);
     });
     const copied = await copyToClipboard(lines.join("\n"));
-    if (copied) toast.success("Copied");
-    else toast.error("Copy failed");
+    if (copied) toast.success("Copied all times");
+    else toast.error("Copy failed. Select the times and copy them yourself.");
+  };
+
+  const handleTryExample = () => {
+    setSourceDate(todayIso());
+    setSourceTime(nowTime());
+    setSourceZone(detectedZone);
+    setTargetZones(["America/New_York", "Europe/London", "Asia/Tokyo"]);
   };
 
   const handleReset = () => {
@@ -183,16 +192,16 @@ export function TimezoneConverterTool() {
     setSourceTime(nowTime());
     setSourceZone(detectedZone);
     setTargetZones(["America/New_York", "Europe/London", "Asia/Tokyo"]);
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   const datalistId = "tz-list";
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="border-line bg-card rounded-md border p-4">
-        <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
-          Source
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="TIME" action={<TryExample onLoad={handleTryExample} />}>
+        <p className="text-muted-foreground text-xs">
+          Pick a date, time, and place. The other times update right away.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
           <label className="flex flex-col gap-1.5">
@@ -201,7 +210,7 @@ export function TimezoneConverterTool() {
               type="date"
               value={sourceDate}
               onChange={(e) => setSourceDate(e.target.value)}
-              className="border-line bg-card text-foreground focus:border-line-strong h-10 rounded-md border px-3 text-sm outline-none"
+              className="border-line bg-background text-foreground focus:border-line-strong h-10 rounded-md border px-3 text-sm outline-none"
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -210,113 +219,155 @@ export function TimezoneConverterTool() {
               type="time"
               value={sourceTime}
               onChange={(e) => setSourceTime(e.target.value)}
-              className="border-line bg-card text-foreground focus:border-line-strong h-10 rounded-md border px-3 text-sm outline-none"
+              className="border-line bg-background text-foreground focus:border-line-strong h-10 rounded-md border px-3 text-sm outline-none"
             />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-medium">Time zone</span>
+            <span className="text-muted-foreground text-xs">Type a city or zone name.</span>
             <input
               list={datalistId}
               value={sourceZone}
               onChange={(e) => setSourceZone(e.target.value)}
-              className="border-line bg-card text-foreground focus:border-line-strong h-10 rounded-md border px-3 text-sm outline-none"
+              className="border-line bg-background text-foreground focus:border-line-strong h-10 rounded-md border px-3 text-sm outline-none"
             />
-            {!sourceValid ? (
-              <span className="text-destructive text-xs">Unknown time zone</span>
-            ) : null}
           </label>
         </div>
-        {sourceFormatted ? (
-          <p className="text-muted-foreground mt-3 text-xs">
-            {sourceFormatted.time} {sourceFormatted.offset} · {sourceFormatted.abbreviation}
-          </p>
-        ) : null}
-      </div>
 
-      <datalist id={datalistId}>
-        {TIMEZONES.map((zone) => (
-          <option key={zone} value={zone} />
-        ))}
-      </datalist>
+        <datalist id={datalistId}>
+          {TIMEZONES.map((zone) => (
+            <option key={zone} value={zone} />
+          ))}
+        </datalist>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+        <div className="mt-4 flex flex-col gap-3">
           <p className="text-sm font-medium">Equivalent time in</p>
-          <button
-            type="button"
-            onClick={handleAddZone}
-            className="border-line bg-card text-foreground hover:bg-secondary h-8 rounded-md border px-3 text-xs transition-colors"
-          >
-            + Add time zone
-          </button>
-        </div>
-
-        {targetZones.map((zone, index) => {
-          const valid = TIMEZONES.includes(zone);
-          const formatted = utc && valid ? formatInZone(utc, zone) : null;
-          const dayDiffNote =
-            formatted && formatted.dateStr !== sourceDate
-              ? (() => {
-                  const diff =
-                    (new Date(formatted.dateStr + "T00:00:00").getTime() -
-                      new Date(sourceDate + "T00:00:00").getTime()) /
-                    86400000;
-                  if (diff === 1) return "Next day";
-                  if (diff === -1) return "Previous day";
-                  if (diff > 1) return `${diff} days later`;
-                  if (diff < -1) return `${Math.abs(diff)} days earlier`;
-                  return null;
-                })()
-              : null;
-
-          return (
-            <div key={index} className="border-line bg-card rounded-md border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <input
-                    list={datalistId}
-                    value={zone}
-                    onChange={(e) => handleUpdateZone(index, e.target.value)}
-                    className="border-line bg-card text-foreground focus:border-line-strong h-9 w-full rounded-md border px-3 text-sm outline-none"
-                  />
-                  {!valid ? (
-                    <span className="text-destructive text-xs">Unknown time zone</span>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveZone(index)}
-                  className="text-muted-foreground hover:text-foreground text-xs"
-                >
-                  Remove
-                </button>
+          {targetZones.map((zone, index) => {
+            const valid = TIMEZONES.includes(zone);
+            return (
+              <div key={index}>
+                <input
+                  list={datalistId}
+                  aria-label="Target time zone"
+                  value={zone}
+                  onChange={(e) => handleUpdateZone(index, e.target.value)}
+                  className="border-line bg-background text-foreground focus:border-line-strong h-9 w-full rounded-md border px-3 text-sm outline-none"
+                />
+                {!valid ? (
+                  <span className="text-destructive text-xs">
+                    We don&apos;t know that time zone. Pick one from the list.
+                  </span>
+                ) : null}
               </div>
+            );
+          })}
 
-              {formatted ? (
-                <div className="mt-3">
-                  <p className="text-2xl font-semibold tracking-tight">{formatted.time}</p>
-                  <p className="text-muted-foreground text-sm">
-                    {formatted.date} · {formatted.abbreviation} · {formatted.offset}
-                  </p>
-                  {dayDiffNote ? (
-                    <p className="text-muted-foreground mt-1 text-xs">{dayDiffNote}</p>
-                  ) : null}
+          <AdvancedOptions label="More options">
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={handleAddZone}
+                className="border-line bg-card text-foreground hover:bg-secondary h-8 w-fit rounded-md border px-3 text-xs transition-colors"
+              >
+                + Add time zone
+              </button>
+              {targetZones.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {targetZones.map((zone, index) => (
+                    <button
+                      key={`${zone}-${index}`}
+                      type="button"
+                      onClick={() => handleRemoveZone(index)}
+                      className="border-line bg-card text-muted-foreground hover:text-foreground h-8 rounded-md border px-3 text-xs transition-colors"
+                    >
+                      Remove {zone}
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <p className="text-muted-foreground mt-3 text-xs">
-                  Enter a valid zone to see the time.
-                </p>
-              )}
+              ) : null}
             </div>
-          );
-        })}
+          </AdvancedOptions>
+        </div>
+      </InputPanel>
 
-        {targetZones.length === 0 ? (
-          <OutputEmpty message="Add a time zone to see its time here." />
-        ) : null}
-      </div>
+      <OutputPanel
+        state={!sourceValid ? "error" : targetZones.length > 0 ? "success" : "idle"}
+        status="READY"
+        emptyIcon="◷"
+        emptyTitle="Converted times will appear here"
+        emptyHint="Pick a date, time, and time zone above"
+        errorMessage="We don't know that time zone. Pick one from the list."
+        action={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+            >
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+            >
+              Reset
+            </button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {sourceFormatted ? (
+            <p className="text-muted-foreground text-xs">
+              Source: {sourceFormatted.time} {sourceFormatted.offset} ·{" "}
+              {sourceFormatted.abbreviation}
+            </p>
+          ) : null}
 
-      <ActionBar onCopy={handleCopy} onReset={handleReset} />
+          {targetZones.map((zone, index) => {
+            const valid = TIMEZONES.includes(zone);
+            const formatted = utc && valid ? formatInZone(utc, zone) : null;
+            const dayDiffNote =
+              formatted && formatted.dateStr !== sourceDate
+                ? (() => {
+                    const diff =
+                      (new Date(formatted.dateStr + "T00:00:00").getTime() -
+                        new Date(sourceDate + "T00:00:00").getTime()) /
+                      86400000;
+                    if (diff === 1) return "Next day";
+                    if (diff === -1) return "Previous day";
+                    if (diff > 1) return `${diff} days later`;
+                    if (diff < -1) return `${Math.abs(diff)} days earlier`;
+                    return null;
+                  })()
+                : null;
+
+            return (
+              <div key={index} className="border-line bg-background rounded-md border p-4">
+                <p className="text-muted-foreground font-mono text-[10px] tracking-[0.12em] uppercase">
+                  {zone}
+                </p>
+                {formatted ? (
+                  <div className="mt-2">
+                    <p className="text-2xl font-semibold tracking-tight">{formatted.time}</p>
+                    <p className="text-muted-foreground text-sm">
+                      {formatted.date} · {formatted.abbreviation} · {formatted.offset}
+                    </p>
+                    {dayDiffNote ? (
+                      <p className="text-muted-foreground mt-1 text-xs">{dayDiffNote}</p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground mt-2 text-xs">
+                    Enter a valid zone to see the time.
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </OutputPanel>
     </div>
   );
 }

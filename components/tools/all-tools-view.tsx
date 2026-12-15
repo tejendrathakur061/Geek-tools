@@ -42,7 +42,7 @@ export function AllToolsView() {
   }, []);
 
   return (
-    <div className="mx-auto mt-6 max-w-6xl px-6 pb-20">
+    <div className="mx-auto mt-6 max-w-6xl px-4 pb-20 md:px-6">
       <div className="relative">
         <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
         <input
@@ -52,7 +52,7 @@ export function AllToolsView() {
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search tools"
           placeholder="Search tools…"
-          className="border-line bg-card placeholder:text-muted-foreground focus:border-line-strong h-10 w-full rounded-md border pr-3 pl-9 text-sm focus:outline-none"
+          className="border-line bg-card placeholder:text-muted-foreground focus:border-line-strong focus-visible:ring-ring h-10 w-full rounded-md border pr-3 pl-9 text-sm focus:outline-none focus-visible:ring-2"
         />
       </div>
 
@@ -82,18 +82,19 @@ export function AllToolsView() {
 
             return (
               <section key={category.id} id={category.id} className="mt-10 scroll-mt-16 sm:mt-14">
-                <div className="mb-4 flex items-baseline gap-3">
-                  <span className="text-muted-foreground font-mono text-[11px] tracking-[0.14em] uppercase">
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
                     {category.name}
                   </span>
-                  <span className="text-muted-foreground/60 text-xs">
+                  <div className="bg-line h-px flex-1" />
+                  <span className="text-muted-foreground/60 font-mono text-[10px]">
                     {categoryTools.length} tools
                   </span>
                 </div>
 
                 <div className={gridClass}>
-                  {categoryTools.map((tool) => (
-                    <ToolCard key={tool.id} tool={tool} />
+                  {categoryTools.map((tool, index) => (
+                    <ToolCard key={tool.id} tool={tool} index={index} />
                   ))}
                 </div>
               </section>
@@ -109,8 +110,8 @@ export function AllToolsView() {
 
           {results.length > 0 ? (
             <div className={`${gridClass} mt-4`}>
-              {results.map((tool) => (
-                <ToolCard key={tool.id} tool={tool} />
+              {results.map((tool, index) => (
+                <ToolCard key={tool.id} tool={tool} index={index} />
               ))}
             </div>
           ) : (

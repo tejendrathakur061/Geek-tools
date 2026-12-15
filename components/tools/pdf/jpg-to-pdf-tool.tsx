@@ -1,13 +1,12 @@
 "use client";
 
 import { PDFDocument } from "pdf-lib";
-import { ArrowDown, ArrowUp, ImagePlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, ImagePlus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { StepHint } from "@/components/tools/shared/step-hint";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -47,12 +46,12 @@ export function JpgToPdfTool() {
 
     for (const file of incoming) {
       if (!isJpeg(file)) {
-        toast.error(`${file.name}: only JPG images are supported`);
+        toast.error(`${file.name} is not a JPG. Remove it and add a JPG photo.`);
         continue;
       }
 
       if (file.size > MAX_BYTES) {
-        toast.error(`${file.name}: too large (20MB)`);
+        toast.error(`${file.name} is over 20MB. Use a smaller photo.`);
         continue;
       }
 
@@ -66,12 +65,12 @@ export function JpgToPdfTool() {
     const room = MAX_IMAGES - files.length;
 
     if (room <= 0) {
-      toast.error("Max 30 images");
+      toast.error("You can add up to 30 photos.");
       return;
     }
 
     if (accepted.length > room) {
-      toast.error("Max 30 images");
+      toast.error("You can add up to 30 photos.");
     }
 
     setFiles([...files, ...accepted.slice(0, room)]);
@@ -148,118 +147,150 @@ export function JpgToPdfTool() {
     }
 
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success("Downloaded as photos.pdf");
   };
 
   const handleReset = () => {
     setFiles([]);
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="image/jpeg,.jpg,.jpeg"
-        multiple
-        maxSizeMB={20}
-        onFiles={handleFiles}
-        label="Drop JPG photos here or click to browse"
-        hint="JPG or JPEG. Up to 20MB each."
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="JPG IMAGES">
+        <StepHint step={1} total={3}>
+          Upload one or more JPG photos.
+        </StepHint>
+        <FileDropzone
+          accept="image/jpeg,.jpg,.jpeg"
+          multiple
+          maxSizeMB={20}
+          onFiles={handleFiles}
+          label="Drop JPG photos here or click to browse"
+          hint="JPG or JPEG up to 20MB each. Any photo from your phone or computer works."
+          disabled={isProcessing}
+        />
 
-      {files.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          {files.map((file, index) => (
-            <div
-              key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
-              className="border-line bg-card flex items-center gap-3 rounded-md border p-3"
-            >
-              <ImagePlus className="text-muted-foreground h-4 w-4 shrink-0" />
+        {files.length > 0 ? (
+          <div className="mt-4">
+            <StepHint step={2} total={3}>
+              Use the arrows to set the page order.
+            </StepHint>
+          </div>
+        ) : null}
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{file.name}</p>
-                <p className="text-muted-foreground font-mono text-xs">{formatBytes(file.size)}</p>
+        {files.length > 0 ? (
+          <div className="mt-3 flex flex-col gap-2">
+            {files.map((file, index) => (
+              <div
+                key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                className="border-line bg-background flex items-center gap-3 rounded-md border p-3"
+              >
+                <ImagePlus className="text-muted-foreground h-4 w-4 shrink-0" />
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm">{file.name}</p>
+                  <p className="text-muted-foreground font-mono text-xs">
+                    {formatBytes(file.size)}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveUp(index)}
+                    disabled={index === 0 || isProcessing}
+                    aria-label={`Move ${file.name} up`}
+                    className={iconButton}
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => moveDown(index)}
+                    disabled={index === files.length - 1 || isProcessing}
+                    aria-label={`Move ${file.name} down`}
+                    className={iconButton}
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => remove(index)}
+                    disabled={isProcessing}
+                    aria-label={`Remove ${file.name}`}
+                    className={iconButton}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
+            ))}
 
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => moveUp(index)}
-                  disabled={index === 0 || isProcessing}
-                  aria-label={`Move ${file.name} up`}
-                  className={iconButton}
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
+            <p className="text-muted-foreground text-xs">
+              Each photo becomes one PDF page at the photo&apos;s own size.
+            </p>
+          </div>
+        ) : null}
+      </InputPanel>
 
-                <button
-                  type="button"
-                  onClick={() => moveDown(index)}
-                  disabled={index === files.length - 1 || isProcessing}
-                  aria-label={`Move ${file.name} down`}
-                  className={iconButton}
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
+      <StepHint step={3} total={3}>
+        Click Create PDF, then download it.
+      </StepHint>
 
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  disabled={isProcessing}
-                  aria-label={`Remove ${file.name}`}
-                  className={iconButton}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
-
-          <p className="text-muted-foreground text-xs">
-            Each photo becomes one PDF page at the photo&apos;s own size.
-          </p>
-        </div>
-      ) : null}
-
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleCreate}
           disabled={files.length === 0 || isProcessing}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
           Create PDF ({files.length} {files.length === 1 ? "photo" : "photos"})
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {isProcessing ? <ProcessingIndicator progress={progress} label="CREATING PDF…" /> : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="▤"
+        emptyTitle="Your PDF will appear here"
+        emptyHint="Add JPG photos, set the order, then click Create PDF"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Creating PDF…"
+        progress={progress}
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">
               Ready · {result.pageCount} {result.pageCount === 1 ? "page" : "pages"} ·{" "}
               {formatBytes(result.blob.size)}
             </p>
-            <p className="text-muted-foreground text-xs">Click Download to save the PDF.</p>
+            <p className="text-muted-foreground text-xs">Click Download above to save the PDF.</p>
           </div>
         ) : null}
-
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">
-            Add JPG photos to build a PDF.
-          </p>
-        ) : null}
-      </div>
+      </OutputPanel>
     </div>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
-import { OutputEmpty } from "@/components/tools/shared/output-empty";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { useToolState } from "@/lib/hooks/use-tool-state";
+import { useUrlState } from "@/lib/hooks/use-url-state";
 import { copyToClipboard } from "@/lib/utils/copy";
+import { Copy, Download } from "lucide-react";
 import { downloadText } from "@/lib/utils/download";
 import { countCharacters, countWords } from "@/lib/utils/text";
 
@@ -90,11 +90,21 @@ const UNIT_MAX: Record<string, number> = {
 };
 
 export function LoremIpsumTool() {
-  const [unit, setUnit] = useState<"paragraphs" | "sentences" | "words">("paragraphs");
-  const [count, setCount] = useState(UNIT_DEFAULTS.paragraphs);
-  const [startWithLorem, setStartWithLorem] = useState(true);
+  const [urlState, setUrlState] = useUrlState({
+    unit: "paragraphs",
+    count: "3",
+    startWithLorem: "true",
+  });
+  const unit = (
+    ["paragraphs", "sentences", "words"].includes(urlState.unit) ? urlState.unit : "paragraphs"
+  ) as "paragraphs" | "sentences" | "words";
+  const count = Number(urlState.count);
+  const startWithLorem = urlState.startWithLorem === "true";
+  const setUnit = (value: "paragraphs" | "sentences" | "words") => setUrlState({ unit: value });
+  const setCount = (value: number) => setUrlState({ count: String(value) });
+  const setStartWithLorem = (value: boolean) => setUrlState({ startWithLorem: String(value) });
 
-  const { state, result, error, run, reset } = useToolState<string>();
+  const { state, result, run, reset } = useToolState<string>();
 
   const isProcessing = state === "processing";
   const output = typeof result === "string" ? result : "";
@@ -118,18 +128,28 @@ export function LoremIpsumTool() {
 
   const handleDownload = () => {
     downloadText(output, "lorem-ipsum.txt");
-    toast.success("Downloaded");
+    toast.success("Downloaded as lorem-ipsum.txt");
   };
 
   const handleReset = () => {
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
+  };
+
+  const handleShare = async () => {
+    const copied = await copyToClipboard(window.location.href);
+    if (copied) {
+      toast.success("Link copied — paste it anywhere");
+    } else {
+      toast.error("Copy failed");
+    }
   };
 
   const handleTryExample = () => {
-    setUnit("sentences");
-    setCount(3);
+    setUnit("paragraphs");
+    setCount(UNIT_DEFAULTS.paragraphs);
     setStartWithLorem(true);
+    run(() => generateParagraphs(UNIT_DEFAULTS.paragraphs, true));
   };
 
   useEffect(() => {
@@ -145,99 +165,115 @@ export function LoremIpsumTool() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit, count, startWithLorem]);
 
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors disabled:opacity-50";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleTryExample}
-          className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
-        >
-          Try an example
-        </button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {(["paragraphs", "sentences", "words"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => handleUnitChange(option)}
-            className={`h-8 rounded-md border px-3 text-xs transition-colors ${
-              unit === option
-                ? "border-line-strong bg-secondary text-foreground"
-                : "border-line bg-card text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {option.charAt(0).toUpperCase() + option.slice(1)}
-          </button>
-        ))}
-      </div>
-
-      <div className="border-line bg-card flex flex-col gap-4 rounded-md border p-4">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium">How many? (max {maxCount})</span>
-          <input
-            type="number"
-            value={count}
-            min={1}
-            max={maxCount}
-            onChange={(e) => setCount(Number(e.target.value))}
-            className="border-line bg-card text-foreground focus:border-line-strong h-9 rounded-md border px-3 text-sm transition-colors outline-none"
-            disabled={isProcessing}
-          />
-          {invalid ? (
-            <span className="text-destructive text-xs">Count must be between 1 and {maxCount}</span>
-          ) : null}
-        </label>
-
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={startWithLorem}
-            onChange={(e) => setStartWithLorem(e.target.checked)}
-            className="border-line bg-card accent-primary h-4 w-4 rounded border"
-            disabled={isProcessing}
-          />
-          Start with &quot;Lorem ipsum…&quot;
-        </label>
-      </div>
-
-      <ActionBar
-        onCopy={output ? handleCopy : undefined}
-        onDownload={output ? handleDownload : undefined}
-        onReset={handleReset}
-        copyDisabled={isProcessing || !output}
-        downloadDisabled={isProcessing || !output}
-      />
-
-      <div>
-        <p className="text-muted-foreground mb-2 font-mono text-[11px] tracking-[0.14em] uppercase">
-          Output
-        </p>
-        {state === "processing" ? (
-          <ProcessingIndicator />
-        ) : state === "error" ? (
-          <ErrorPanel message={error ?? "Unknown error"} />
-        ) : state === "success" && output ? (
-          <div className="flex flex-col gap-2">
-            <textarea
-              readOnly
-              value={output}
-              rows={10}
-              className="border-line bg-card text-foreground focus:border-line-strong w-full resize-y rounded-md border px-3 py-2.5 text-sm leading-relaxed outline-none"
-            />
-            <p className="text-muted-foreground text-xs">
-              {countWords(output)} words · {countCharacters(output, true)} characters
-            </p>
+    <div className="flex flex-col gap-6">
+      <InputPanel
+        label="OPTIONS"
+        sublabel="CONFIG"
+        action={
+          <div className="flex items-center gap-3">
+            <TryExample onLoad={handleTryExample} label="Generate fresh example" />
+            <button
+              type="button"
+              onClick={handleShare}
+              className="border-line bg-card hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs transition-colors"
+            >
+              <Copy className="h-3 w-3" />
+              Share
+            </button>
           </div>
-        ) : (
-          <OutputEmpty
-            message="Lorem ipsum will appear here."
-            hint="Adjust options above to generate."
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {(["paragraphs", "sentences", "words"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => handleUnitChange(option)}
+                className={`h-8 rounded-md border px-3 text-xs transition-colors ${
+                  unit === option
+                    ? "border-line-strong bg-secondary text-foreground"
+                    : "border-line bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {option.charAt(0).toUpperCase() + option.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium">How many? (1 to {maxCount})</span>
+            <span className="text-muted-foreground text-xs">
+              Pick how much placeholder text you need.
+            </span>
+            <input
+              type="number"
+              value={count}
+              min={1}
+              max={maxCount}
+              onChange={(e) => setCount(Number(e.target.value))}
+              className="border-line bg-card text-foreground focus:border-line-strong h-9 rounded-md border px-3 text-sm transition-colors outline-none"
+              disabled={isProcessing}
+            />
+          </label>
+
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={startWithLorem}
+              onChange={(e) => setStartWithLorem(e.target.checked)}
+              className="border-line bg-card accent-primary h-4 w-4 rounded border"
+              disabled={isProcessing}
+            />
+            Start with &quot;Lorem ipsum…&quot;
+          </label>
+        </div>
+      </InputPanel>
+
+      <OutputPanel
+        state={invalid ? "error" : state}
+        status="READY"
+        emptyIcon="..."
+        emptyTitle="Lorem ipsum will appear here"
+        emptyHint="Pick a length above to generate text"
+        errorMessage={`Count must be between 1 and ${maxCount}`}
+        action={
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleCopy} disabled={!output} className={ghostButton}>
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={!output}
+              className={ghostButton}
+            >
+              <Download className="h-3 w-3" />
+              Download
+            </button>
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <textarea
+            readOnly
+            value={output}
+            rows={10}
+            className="border-line bg-background text-foreground focus:border-line-strong w-full resize-y rounded-md border px-3 py-2.5 text-sm leading-relaxed outline-none"
           />
-        )}
-      </div>
+          <p className="text-muted-foreground text-xs">
+            {countWords(output)} words · {countCharacters(output, true)} characters
+          </p>
+        </div>
+      </OutputPanel>
     </div>
   );
 }

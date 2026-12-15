@@ -32,7 +32,7 @@ const columns = [
 export function Footer() {
   return (
     <footer className="border-line mt-auto border-t">
-      <div className="mx-auto max-w-6xl px-6 py-12 md:py-14">
+      <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div className="md:col-span-1">
             <Link href="/" className="text-xl font-bold tracking-[-0.02em]">

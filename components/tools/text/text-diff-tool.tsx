@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { diffLines, type Change } from "diff";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
-import { OutputEmpty } from "@/components/tools/shared/output-empty";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { Copy, Download } from "lucide-react";
+import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { TextareaInput } from "@/components/tools/shared/textarea-input";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { useToolState } from "@/lib/hooks/use-tool-state";
+import { useToolShortcuts } from "@/lib/hooks/use-tool-shortcuts";
 import { copyToClipboard } from "@/lib/utils/copy";
 import { downloadText } from "@/lib/utils/download";
 
@@ -84,8 +85,12 @@ function buildUnifiedText(changes: Change[]): string {
 }
 
 export function TextDiffTool() {
-  const [original, setOriginal] = useState("");
-  const [modified, setModified] = useState("");
+  const [original, setOriginal] = useState(
+    "The quick brown fox jumps over the lazy dog.\nPack my box with five dozen liquor jugs.\nHow vexingly quick daft zebras jump!",
+  );
+  const [modified, setModified] = useState(
+    "The quick brown fox leaps over the lazy dog.\nPack my box with five dozen liquor jugs.\nThe five boxing wizards jump quickly.\nHow vexingly quick daft zebras jump!",
+  );
   const [mode, setMode] = useState<"unified" | "side-by-side">("unified");
 
   const { state, result, error, run, reset } = useToolState<DiffResult>();
@@ -131,14 +136,14 @@ export function TextDiffTool() {
 
   const handleDownload = () => {
     downloadText(unifiedText, "diff.patch", "text/x-diff");
-    toast.success("Downloaded");
+    toast.success("Downloaded as diff.patch");
   };
 
   const handleReset = () => {
     setOriginal("");
     setModified("");
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   const handleTryExample = () => {
@@ -165,81 +170,98 @@ export function TextDiffTool() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [original, modified, mode]);
 
+  useToolShortcuts({
+    onCopy: data ? handleCopy : undefined,
+    onDownload: data ? handleDownload : undefined,
+    onReset: handleReset,
+  });
+
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors disabled:opacity-50";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleTryExample}
-          className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
-        >
-          Try an example
-        </button>
-      </div>
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="TEXT" action={<TryExample onLoad={handleTryExample} />}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <TextareaInput
+            value={original}
+            onChange={setOriginal}
+            placeholder="Type or paste the first version here…"
+            hint="The first version of your text."
+            mono
+            minRows={10}
+            label="Original text"
+            id="diff-original"
+            disabled={isProcessing}
+          />
+          <TextareaInput
+            value={modified}
+            onChange={setModified}
+            placeholder="Type or paste the changed version here…"
+            hint="The version to compare with the first."
+            mono
+            minRows={10}
+            label="Changed text"
+            id="diff-modified"
+            disabled={isProcessing}
+          />
+        </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <TextareaInput
-          value={original}
-          onChange={setOriginal}
-          placeholder="Original text…"
-          mono
-          minRows={10}
-          label="Original"
-          disabled={isProcessing}
-        />
-        <TextareaInput
-          value={modified}
-          onChange={setModified}
-          placeholder="Modified text…"
-          mono
-          minRows={10}
-          label="Modified"
-          disabled={isProcessing}
-        />
-      </div>
+        <div className="mt-3">
+          <AdvancedOptions>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground text-xs">Show changes as:</span>
+              <button
+                type="button"
+                onClick={() => setMode("unified")}
+                className={`h-8 rounded-md border px-3 text-xs transition-colors ${
+                  mode === "unified"
+                    ? "border-line-strong bg-secondary text-foreground"
+                    : "border-line bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Single list
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("side-by-side")}
+                className={`h-8 rounded-md border px-3 text-xs transition-colors ${
+                  mode === "side-by-side"
+                    ? "border-line-strong bg-secondary text-foreground"
+                    : "border-line bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Side by side
+              </button>
+            </div>
+          </AdvancedOptions>
+        </div>
+      </InputPanel>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setMode("unified")}
-          className={`h-8 rounded-md border px-3 text-xs transition-colors ${
-            mode === "unified"
-              ? "border-line-strong bg-secondary text-foreground"
-              : "border-line bg-card text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Unified
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("side-by-side")}
-          className={`h-8 rounded-md border px-3 text-xs transition-colors ${
-            mode === "side-by-side"
-              ? "border-line-strong bg-secondary text-foreground"
-              : "border-line bg-card text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Side-by-side
-        </button>
-      </div>
-
-      <ActionBar
-        onCopy={data ? handleCopy : undefined}
-        onDownload={data ? handleDownload : undefined}
-        onReset={handleReset}
-        copyDisabled={isProcessing || !data}
-        downloadDisabled={isProcessing || !data}
-      />
-
-      <div>
-        <p className="text-muted-foreground mb-2 font-mono text-[11px] tracking-[0.14em] uppercase">
-          Output
-        </p>
-        {state === "processing" ? (
-          <ProcessingIndicator />
-        ) : state === "error" ? (
-          <ErrorPanel message={error ?? "Unknown error"} />
-        ) : state === "success" && data ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="≠"
+        emptyTitle="Differences will appear here"
+        emptyHint="Type text in both boxes to compare them"
+        errorMessage={error ?? "Unknown error"}
+        action={
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleCopy} disabled={!data} className={ghostButton}>
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button type="button" onClick={handleDownload} disabled={!data} className={ghostButton}>
+              <Download className="h-3 w-3" />
+              Download
+            </button>
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
+          </div>
+        }
+      >
+        {data ? (
           <div className="flex flex-col gap-3">
             {isIdentical ? (
               <p className="text-muted-foreground py-8 text-center text-sm">No differences.</p>
@@ -273,7 +295,7 @@ export function TextDiffTool() {
                     })}
                   </div>
                 ) : (
-                  <div className="border-line divide-line grid grid-cols-2 divide-x overflow-hidden rounded-md border">
+                  <div className="border-line divide-line grid grid-cols-1 divide-y overflow-hidden rounded-md border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                     <div>
                       <div className="bg-secondary/50 text-muted-foreground px-3 py-1.5 font-mono text-xs uppercase">
                         Original
@@ -325,13 +347,8 @@ export function TextDiffTool() {
               </>
             )}
           </div>
-        ) : (
-          <OutputEmpty
-            message="Diff will appear here."
-            hint="Enter text in both fields to compare."
-          />
-        )}
-      </div>
+        ) : null}
+      </OutputPanel>
     </div>
   );
 }

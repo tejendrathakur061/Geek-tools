@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ImageIcon } from "lucide-react";
+import { Download, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import Cropper from "react-easy-crop";
 import "react-easy-crop/react-easy-crop.css";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
+import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { StepHint } from "@/components/tools/shared/step-hint";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -44,7 +44,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Failed to load image"));
+    image.onerror = () => reject(new Error("We couldn't open that image. Try another file."));
     image.src = src;
   });
 }
@@ -137,7 +137,7 @@ export function ImageCropperTool() {
       canvas.width = area.width;
       canvas.height = area.height;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas not supported");
+      if (!ctx) throw new Error("This browser can't crop images. Try another browser.");
       ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);
       const blob = await canvasToBlob(canvas, sourceFile.type || "image/png", 0.92);
       canvas.width = 0;
@@ -168,7 +168,7 @@ export function ImageCropperTool() {
   const handleDownload = () => {
     if (!result) return;
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success(`Downloaded as ${result.filename}`);
   };
 
   const handleReset = () => {
@@ -182,104 +182,138 @@ export function ImageCropperTool() {
     setCroppedAreaPixels(null);
     setPreviewURL(null);
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="image/png,image/jpeg,image/jpg,image/webp,.png,.jpg,.jpeg,.webp"
-        multiple={false}
-        maxSizeMB={20}
-        onFiles={handleFiles}
-        label="Drop an image here or click to browse"
-        hint="PNG, JPEG, or WebP up to 20MB"
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="IMAGE">
+        <StepHint step={1} total={3}>
+          Upload an image to crop.
+        </StepHint>
+        <FileDropzone
+          accept="image/png,image/jpeg,image/jpg,image/webp,.png,.jpg,.jpeg,.webp"
+          multiple={false}
+          maxSizeMB={20}
+          onFiles={handleFiles}
+          label="Drop an image here or click to browse"
+          hint="PNG, JPEG, or WebP up to 20MB. Any image from your phone or computer works."
+          disabled={isProcessing}
+        />
 
-      {file && imageURL ? (
-        <div className="border-line bg-card flex items-center gap-3 rounded-md border p-3">
-          <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">{file.name}</p>
-          </div>
-        </div>
-      ) : null}
-
-      {imageURL ? (
-        <div className="border-line bg-card flex flex-col gap-4 rounded-md border p-4">
-          <div className="bg-secondary relative h-96 w-full overflow-hidden rounded-md">
-            <Cropper
-              image={imageURL}
-              crop={crop}
-              zoom={zoom}
-              aspect={aspect}
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
-              onCropComplete={(_, areaPixels) => setCroppedAreaPixels(areaPixels as CropArea)}
-              showGrid
-              restrictPosition
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {aspectOptions.map((opt) => (
-              <button
-                key={opt.label}
-                type="button"
-                onClick={() => handleAspectChange(opt.value)}
-                disabled={isProcessing}
-                className={segmentedClass(
-                  aspect === opt.value || (opt.value === undefined && aspect === undefined),
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-medium" htmlFor="zoom">
-                Zoom
-              </label>
-              <span className="text-muted-foreground font-mono text-xs">{zoom.toFixed(2)}×</span>
+        {file && imageURL ? (
+          <div className="border-line bg-background mt-3 flex items-center gap-3 rounded-md border p-3">
+            <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">{file.name}</p>
             </div>
-            <input
-              id="zoom"
-              type="range"
-              min={1}
-              max={3}
-              step={0.01}
-              value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
-              className="mt-2 w-full"
-              disabled={isProcessing}
-            />
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+        {imageURL ? (
+          <div className="mt-4 flex flex-col gap-4">
+            <StepHint step={2} total={3}>
+              Drag the box to choose the part to keep. Use the slider to zoom.
+            </StepHint>
+            <div className="bg-secondary relative h-96 w-full overflow-hidden rounded-md">
+              <Cropper
+                image={imageURL}
+                crop={crop}
+                zoom={zoom}
+                aspect={aspect}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={(_, areaPixels) => setCroppedAreaPixels(areaPixels as CropArea)}
+                showGrid
+                restrictPosition
+              />
+            </div>
+
+            <AdvancedOptions label="More options">
+              <div className="flex flex-wrap gap-2">
+                {aspectOptions.map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => handleAspectChange(opt.value)}
+                    disabled={isProcessing}
+                    className={segmentedClass(
+                      aspect === opt.value || (opt.value === undefined && aspect === undefined),
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </AdvancedOptions>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium" htmlFor="zoom">
+                  Zoom
+                </label>
+                <span className="text-muted-foreground font-mono text-xs">{zoom.toFixed(2)}×</span>
+              </div>
+              <input
+                id="zoom"
+                type="range"
+                min={1}
+                max={3}
+                step={0.01}
+                value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))}
+                className="mt-2 w-full"
+                disabled={isProcessing}
+              />
+            </div>
+          </div>
+        ) : null}
+      </InputPanel>
+
+      <StepHint step={3} total={3}>
+        Click Crop image, then download the result.
+      </StepHint>
+
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleCrop}
           disabled={!file || !croppedAreaPixels || isProcessing}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
-          Crop
+          Crop image
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {isProcessing ? <ProcessingIndicator label="CROPPING…" /> : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="⊞"
+        emptyTitle="Your cropped image will appear here"
+        emptyHint="Upload an image, choose the area, then click Crop image"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Cropping…"
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">
               Cropped · {result.width} × {result.height} · {formatBytes(result.blob.size)}
@@ -292,16 +326,10 @@ export function ImageCropperTool() {
                 className="border-line mt-2 max-h-48 rounded-md border object-contain"
               />
             ) : null}
-            <p className="text-muted-foreground text-xs">Click Download to save.</p>
+            <p className="text-muted-foreground text-xs">Click Download above to save.</p>
           </div>
         ) : null}
-
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" && !file ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">Add an image to crop it.</p>
-        ) : null}
-      </div>
+      </OutputPanel>
     </div>
   );
 }

@@ -16,7 +16,7 @@ export function ToolShell({ tool, children }: { tool: Tool; children: React.Reac
 
   return (
     <div className="flex-1">
-      <div className="mx-auto max-w-4xl px-6 pt-10">
+      <div className="mx-auto max-w-4xl px-4 pt-10 md:px-6">
         <nav className="text-muted-foreground flex items-center gap-2 text-xs">
           <Link href="/" className="hover:text-foreground">
             Home
@@ -32,7 +32,7 @@ export function ToolShell({ tool, children }: { tool: Tool; children: React.Reac
         </nav>
       </div>
 
-      <div className="border-line mx-auto mt-6 max-w-4xl border-b px-6 pb-10">
+      <div className="border-line mx-auto mt-6 max-w-4xl border-b px-4 pb-10 md:px-6">
         <p className="text-muted-foreground font-mono text-[11px] tracking-[0.14em] uppercase">
           {categoryName}
         </p>
@@ -42,16 +42,16 @@ export function ToolShell({ tool, children }: { tool: Tool; children: React.Reac
         </p>
       </div>
 
-      <div className="mx-auto mt-10 max-w-4xl px-6">{children}</div>
+      <div className="mx-auto mt-10 max-w-4xl px-4 md:px-6">{children}</div>
 
       {relatedTools.length > 0 ? (
-        <section className="border-line mx-auto mt-14 max-w-4xl border-t px-6 py-14">
+        <section className="border-line mx-auto mt-14 max-w-4xl border-t px-4 py-14 md:px-6">
           <p className="text-muted-foreground font-mono text-[11px] tracking-[0.14em] uppercase">
             RELATED
           </p>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {relatedTools.map((item) => (
-              <ToolCard key={item.id} tool={item} />
+            {relatedTools.map((item, index) => (
+              <ToolCard key={item.id} tool={item} index={index} />
             ))}
           </div>
         </section>

@@ -7,7 +7,7 @@ import { categories } from "@/lib/tools/categories";
 import { useFavorites } from "@/lib/hooks/use-favorites";
 import { ToolIcon } from "./tool-icon";
 
-export function ToolCard({ tool }: { tool: ToolCardData }) {
+export function ToolCard({ tool, index }: { tool: ToolCardData; index?: number }) {
   const { isFavorite, toggleFavorite } = useFavorites();
   const isFav = isFavorite(tool.slug);
   const categoryName =
@@ -38,10 +38,10 @@ export function ToolCard({ tool }: { tool: ToolCardData }) {
   return (
     <Link
       href={`/tools/${tool.category}/${tool.slug}`}
-      className="group bg-card hover:bg-secondary/40 focus-visible:bg-secondary/60 border-line relative block rounded-md border transition-colors focus-visible:outline-none"
+      className="group bg-card hover:bg-secondary/40 focus-visible:bg-secondary/60 relative block p-4 transition-colors focus-visible:outline-none md:p-5"
     >
       {/* Mobile: compact list row */}
-      <div className="flex items-center gap-3 p-4 sm:hidden">
+      <div className="flex items-center gap-3 sm:hidden">
         <ToolIcon name={tool.icon} className="text-muted-foreground h-4 w-4 flex-shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -58,24 +58,43 @@ export function ToolCard({ tool }: { tool: ToolCardData }) {
       </div>
 
       {/* Desktop: card */}
-      <div className="hidden p-4 sm:block md:p-5">
+      <div className="hidden sm:block">
         <div className="flex items-start justify-between gap-3">
-          <ToolIcon name={tool.icon} className="text-muted-foreground h-4 w-4" />
-          {favoriteButton}
+          <div className="border-line bg-secondary/50 group-hover:bg-accent-soft group-hover:border-line-strong flex h-8 w-8 items-center justify-center rounded-md border transition-colors">
+            <ToolIcon
+              name={tool.icon}
+              className="text-muted-foreground group-hover:text-foreground h-4 w-4 transition-colors"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            {typeof index === "number" ? (
+              <span className="text-muted-foreground/40 group-hover:text-muted-foreground/60 font-mono text-[10px] transition-colors">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+            ) : null}
+            {favoriteButton}
+          </div>
         </div>
 
-        <h3 className="mt-3 text-sm font-medium tracking-[-0.01em]">{tool.name}</h3>
-        <p className="text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed">
+        <h3 className="text-foreground mt-3 text-base font-medium tracking-[-0.01em]">
+          {tool.name}
+        </h3>
+        <p className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-relaxed">
           {tool.description}
         </p>
 
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-muted-foreground font-mono text-[10px] tracking-[0.12em] uppercase">
-            {categoryName}
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground font-mono text-[10px] tracking-[0.12em] uppercase">
+              {categoryName}
+            </span>
+            {tool.status === "coming-soon" ? (
+              <span className="text-muted-foreground/60 font-mono text-[10px]">soon</span>
+            ) : null}
+          </div>
+          <span className="text-muted-foreground/0 group-hover:text-muted-foreground -translate-x-1 text-xs transition-all duration-200 group-hover:translate-x-0">
+            →
           </span>
-          {tool.status === "coming-soon" ? (
-            <span className="text-muted-foreground/60 font-mono text-[10px]">soon</span>
-          ) : null}
         </div>
       </div>
     </Link>

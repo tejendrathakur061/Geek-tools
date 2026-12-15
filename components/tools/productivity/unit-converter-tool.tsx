@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
+import { Copy } from "lucide-react";
+import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { copyToClipboard } from "@/lib/utils/copy";
 
 type Unit = {
@@ -144,7 +147,7 @@ export function UnitConverterTool() {
   const [category, setCategory] = useState("length");
   const [fromUnit, setFromUnit] = useState(DEFAULTS.length[0]);
   const [toUnit, setToUnit] = useState(DEFAULTS.length[1]);
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState("100");
 
   const units = CATEGORIES[category].units;
 
@@ -180,8 +183,15 @@ export function UnitConverterTool() {
 
   const handleCopy = async () => {
     const copied = await copyToClipboard(result);
-    if (copied) toast.success("Copied");
-    else toast.error("Copy failed");
+    if (copied) toast.success("Copied result");
+    else toast.error("Copy failed. Select the result and copy it yourself.");
+  };
+
+  const handleTryExample = () => {
+    setCategory("length");
+    setFromUnit("m");
+    setToUnit("ft");
+    setValue("1");
   };
 
   const handleReset = () => {
@@ -189,89 +199,147 @@ export function UnitConverterTool() {
     setFromUnit(DEFAULTS.length[0]);
     setToUnit(DEFAULTS.length[1]);
     setValue("");
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   const selectClass =
     "h-10 w-full rounded-md border border-line bg-card px-3 text-sm focus:border-line-strong focus:outline-none";
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        {Object.keys(CATEGORIES).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => handleCategoryChange(key)}
-            className={`h-8 rounded-md border px-3 text-xs transition-colors ${
-              category === key
-                ? "border-line-strong bg-secondary text-foreground"
-                : "border-line bg-card text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {CATEGORIES[key].name}
-          </button>
-        ))}
-      </div>
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors";
 
-      <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-[1fr_auto_1fr]">
-        <div className="flex flex-col gap-2">
-          <label className="text-muted-foreground font-mono text-xs uppercase">From</label>
-          <select
-            value={fromUnit}
-            onChange={(e) => setFromUnit(e.target.value)}
-            className={selectClass}
-          >
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.symbol})
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="Enter value"
-            className="border-line bg-card text-foreground focus:border-line-strong h-12 rounded-md border px-3 text-right font-mono text-lg outline-none"
-          />
+  return (
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="UNIT" action={<TryExample onLoad={handleTryExample} />}>
+        <div className="flex flex-wrap gap-2">
+          {["length", "weight", "temperature"].map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => handleCategoryChange(key)}
+              className={`h-8 rounded-md border px-3 text-xs transition-colors ${
+                category === key
+                  ? "border-line-strong bg-secondary text-foreground"
+                  : "border-line bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {CATEGORIES[key].name}
+            </button>
+          ))}
+          {!["length", "weight", "temperature"].includes(category) ? (
+            <button
+              type="button"
+              className="border-line-strong bg-secondary text-foreground h-8 rounded-md border px-3 text-xs"
+            >
+              {CATEGORIES[category].name}
+            </button>
+          ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={handleSwap}
-          aria-label="Swap units"
-          className="border-line bg-card text-muted-foreground hover:bg-secondary mx-auto flex h-10 w-10 items-center justify-center rounded-md border transition-colors"
-        >
-          ⇄
-        </button>
+        <div className="mt-3">
+          <AdvancedOptions label="More options">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium">More categories</span>
+              <div className="flex flex-wrap gap-2">
+                {["area", "volume", "speed", "time", "data"].map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleCategoryChange(key)}
+                    className={`h-8 rounded-md border px-3 text-xs transition-colors ${
+                      category === key
+                        ? "border-line-strong bg-secondary text-foreground"
+                        : "border-line bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {CATEGORIES[key].name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </AdvancedOptions>
+        </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-muted-foreground font-mono text-xs uppercase">To</label>
-          <select
-            value={toUnit}
-            onChange={(e) => setToUnit(e.target.value)}
-            className={selectClass}
+        <div className="mt-4 grid grid-cols-1 items-end gap-4 md:grid-cols-[1fr_auto_1fr]">
+          <div className="flex flex-col gap-2">
+            <label className="text-muted-foreground font-mono text-xs uppercase">From</label>
+            <select
+              value={fromUnit}
+              onChange={(e) => setFromUnit(e.target.value)}
+              className={selectClass}
+            >
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({u.symbol})
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              aria-label="Value to convert"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="Type a number, like 1"
+              className="border-line bg-background text-foreground placeholder:text-muted-foreground focus:border-line-strong h-12 rounded-md border px-3 text-right font-mono text-lg outline-none"
+            />
+            <p className="text-muted-foreground text-xs">
+              Type a number and the result updates right away.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSwap}
+            aria-label="Swap units"
+            className="border-line bg-card text-muted-foreground hover:bg-secondary mx-auto flex h-10 w-10 items-center justify-center rounded-md border transition-colors"
           >
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.symbol})
-              </option>
-            ))}
-          </select>
-          <div
-            className={`border-line flex h-12 items-center justify-end rounded-md border px-3 font-mono text-lg ${
-              result === "Invalid"
-                ? "bg-destructive/5 text-destructive"
-                : "bg-secondary/40 text-foreground"
-            }`}
-          >
-            {result}
+            ⇄
+          </button>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-muted-foreground font-mono text-xs uppercase">To</label>
+            <select
+              value={toUnit}
+              onChange={(e) => setToUnit(e.target.value)}
+              className={selectClass}
+            >
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({u.symbol})
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-      </div>
+      </InputPanel>
 
-      <ActionBar onCopy={handleCopy} onReset={handleReset} />
+      <OutputPanel
+        state={result === "—" ? "idle" : result === "Invalid" ? "error" : "success"}
+        status="READY"
+        emptyIcon="⇄"
+        emptyTitle="Converted value will appear here"
+        emptyHint="Type a number above to convert"
+        errorMessage="That isn't a number. Type a number and try again."
+        action={
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleCopy} className={ghostButton}>
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
+          </div>
+        }
+      >
+        <div className="border-line bg-background rounded-md border p-6 text-center">
+          <p className="font-mono text-3xl font-semibold tracking-tight">{result}</p>
+          <p className="text-muted-foreground mt-2 text-xs">
+            {value} {units.find((u) => u.id === fromUnit)?.symbol} →{" "}
+            {units.find((u) => u.id === toUnit)?.symbol}
+          </p>
+        </div>
+      </OutputPanel>
     </div>
   );
 }

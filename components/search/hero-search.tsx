@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { Kbd } from "@/components/ui/kbd";
 import { OPEN_COMMAND_PALETTE_EVENT } from "./command-palette-provider";
 
 export function HeroSearch() {
@@ -21,9 +22,7 @@ export function HeroSearch() {
         onClick={openPalette}
         className="text-foreground placeholder:text-muted-foreground flex-1 bg-transparent text-sm outline-none"
       />
-      <kbd className="border-border bg-secondary text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[10px]">
-        ⌘K
-      </kbd>
+      <Kbd size="sm">⌘K</Kbd>
     </div>
   );
 }

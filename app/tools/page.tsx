@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function ToolsPage() {
   return (
     <main className="flex-1">
-      <div className="border-line mx-auto max-w-6xl border-b px-6 pt-12 pb-6 md:pt-16 md:pb-8">
+      <div className="border-line mx-auto max-w-6xl border-b px-4 pt-12 pb-6 md:px-6 md:pt-16 md:pb-8">
         <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
           {tools.length} TOOLS
         </p>

@@ -1,8 +1,13 @@
 "use client";
 
+import { Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { copyToClipboard } from "@/lib/utils/copy";
+import { useToolShortcuts } from "@/lib/hooks/use-tool-shortcuts";
 import { evaluateExpression, formatResult } from "@/lib/utils/calculator";
 
 type HistoryItem = {
@@ -31,7 +36,7 @@ function transformTrig(expression: string, deg: boolean): string {
 }
 
 export function ScientificCalculatorTool() {
-  const [display, setDisplay] = useState("");
+  const [display, setDisplay] = useState("2+2");
   const [lastResult, setLastResult] = useState<string | null>(null);
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [angleMode, setAngleMode] = useState<"deg" | "rad">("deg");
@@ -80,13 +85,13 @@ export function ScientificCalculatorTool() {
     }
   };
 
-  const evaluate = () => {
-    if (display.trim() === "") return;
+  const evaluate = (expression = display) => {
+    if (expression.trim() === "") return;
     try {
-      const value = evaluateExpression(transformTrig(display, angleMode === "deg"));
+      const value = evaluateExpression(transformTrig(expression, angleMode === "deg"));
       const formatted = formatResult(value);
       setHistory((prev) =>
-        [{ expression: display, result: formatted, timestamp: Date.now() }, ...prev].slice(0, 20),
+        [{ expression, result: formatted, timestamp: Date.now() }, ...prev].slice(0, 20),
       );
       setDisplay(formatted);
       setLastResult(formatted);
@@ -94,7 +99,13 @@ export function ScientificCalculatorTool() {
     } catch {
       setDisplay("Error");
       setJustEvaluated(true);
+      toast.error("That expression isn't valid. Check the numbers and symbols and try again.");
     }
+  };
+
+  const handleTryExample = () => {
+    setDisplay("2+2*3");
+    evaluate("2+2*3");
   };
 
   const memoryAdd = () => setMemory((m) => m + currentValue());
@@ -150,25 +161,50 @@ export function ScientificCalculatorTool() {
 
   const handleHistoryCopy = async (result: string) => {
     const copied = await copyToClipboard(result);
-    if (copied) toast.success("Copied");
-    else toast.error("Copy failed");
+    if (copied) toast.success("Copied result");
+    else toast.error("Copy failed. Select the result and copy it yourself.");
   };
 
+  const handleCopyResult = async () => {
+    if (!lastResult) return;
+    const copied = await copyToClipboard(lastResult);
+    if (copied) toast.success("Copied result");
+    else toast.error("Copy failed. Select the result and copy it yourself.");
+  };
+
+  useToolShortcuts({
+    onCopy: lastResult ? handleCopyResult : undefined,
+    onReset: clear,
+    onPrimary: evaluate,
+  });
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="mx-auto w-full max-w-md">
-        <div className="border-line bg-card rounded-md border p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground font-mono text-xs">
-              {angleMode} {memory !== 0 ? "· M" : ""}
-            </span>
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+      <OutputPanel
+        state={display || lastResult ? "success" : "idle"}
+        status="READY"
+        emptyIcon="="
+        emptyTitle="Your result will appear here"
+        emptyHint="Type a sum, then press ="
+        action={
+          lastResult ? (
             <button
               type="button"
-              onClick={() => setAngleMode((m) => (m === "deg" ? "rad" : "deg"))}
-              className="border-line bg-card text-muted-foreground hover:text-foreground rounded-md border px-2 py-0.5 text-xs"
+              onClick={handleCopyResult}
+              className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
             >
-              {angleMode === "deg" ? "DEG" : "RAD"}
+              <Copy className="h-3 w-3" />
+              Copy
             </button>
+          ) : null
+        }
+      >
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground font-mono text-xs">
+              {angleMode === "deg" ? "degrees" : "radians"} {memory !== 0 ? "· M" : ""}
+            </span>
+            <span className="text-muted-foreground text-xs">Type or tap numbers</span>
           </div>
           <div className="mt-2 min-h-[80px] text-right">
             <p className="text-muted-foreground text-sm break-all">{display || " "}</p>
@@ -176,33 +212,41 @@ export function ScientificCalculatorTool() {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-5 gap-2">
-          <button
-            type="button"
-            onClick={() => setAngleMode((m) => (m === "deg" ? "rad" : "deg"))}
-            className={functionClass}
-          >
-            {angleMode === "deg" ? "DEG" : "RAD"}
-          </button>
-          <button type="button" onClick={memoryClear} className={functionClass}>
-            MC
-          </button>
-          <button type="button" onClick={memoryRecall} className={functionClass}>
-            MR
-          </button>
-          <button type="button" onClick={memoryAdd} className={functionClass}>
-            M+
-          </button>
-          <button type="button" onClick={memorySubtract} className={functionClass}>
-            M−
-          </button>
+        {history.length > 0 ? (
+          <div className="border-line mt-4 border-t pt-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium">History</p>
+              <button
+                type="button"
+                onClick={() => setHistory([])}
+                className="text-muted-foreground hover:text-foreground text-xs"
+              >
+                Clear history
+              </button>
+            </div>
+            <div className="mt-2 flex flex-col gap-1">
+              {history.map((item) => (
+                <button
+                  key={item.timestamp}
+                  type="button"
+                  onClick={() => handleHistoryCopy(item.result)}
+                  className="border-line bg-background hover:bg-secondary flex items-center justify-between rounded-md border px-3 py-2 text-left text-xs"
+                >
+                  <span className="text-muted-foreground truncate font-mono">
+                    {item.expression} = {item.result}
+                  </span>
+                  <span className="text-muted-foreground ml-2 shrink-0 font-mono">
+                    {new Date(item.timestamp).toLocaleTimeString()}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </OutputPanel>
 
-          <button type="button" onClick={() => append("(")} className={functionClass}>
-            (
-          </button>
-          <button type="button" onClick={() => append(")")} className={functionClass}>
-            )
-          </button>
+      <InputPanel label="INPUT" sublabel="CALC" action={<TryExample onLoad={handleTryExample} />}>
+        <div className="grid grid-cols-4 gap-2">
           <button type="button" onClick={clear} className={clearClass}>
             C
           </button>
@@ -212,43 +256,8 @@ export function ScientificCalculatorTool() {
           <button type="button" onClick={() => append("/100")} className={functionClass}>
             %
           </button>
-
-          <button type="button" onClick={() => append("sqrt(")} className={functionClass}>
-            √
-          </button>
-          <button type="button" onClick={() => append("^")} className={functionClass}>
-            x^y
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (display) setDisplay(`1/(${display})`);
-            }}
-            className={functionClass}
-          >
-            1/x
-          </button>
-          <button type="button" onClick={() => append("pi")} className={functionClass}>
-            π
-          </button>
-          <button type="button" onClick={() => append("e")} className={functionClass}>
-            e
-          </button>
-
-          <button type="button" onClick={() => append("sin(")} className={functionClass}>
-            sin
-          </button>
-          <button type="button" onClick={() => append("cos(")} className={functionClass}>
-            cos
-          </button>
-          <button type="button" onClick={() => append("tan(")} className={functionClass}>
-            tan
-          </button>
-          <button type="button" onClick={() => append("log10(")} className={functionClass}>
-            log
-          </button>
-          <button type="button" onClick={() => append("log(")} className={functionClass}>
-            ln
+          <button type="button" onClick={() => append("/")} className={operatorClass}>
+            ÷
           </button>
 
           <button type="button" onClick={() => append("7")} className={numberClass}>
@@ -260,11 +269,8 @@ export function ScientificCalculatorTool() {
           <button type="button" onClick={() => append("9")} className={numberClass}>
             9
           </button>
-          <button type="button" onClick={() => append("/")} className={operatorClass}>
-            ÷
-          </button>
-          <button type="button" onClick={evaluate} className={`${equalsClass} row-span-4`}>
-            =
+          <button type="button" onClick={() => append("*")} className={operatorClass}>
+            ×
           </button>
 
           <button type="button" onClick={() => append("4")} className={numberClass}>
@@ -276,8 +282,8 @@ export function ScientificCalculatorTool() {
           <button type="button" onClick={() => append("6")} className={numberClass}>
             6
           </button>
-          <button type="button" onClick={() => append("*")} className={operatorClass}>
-            ×
+          <button type="button" onClick={() => append("-")} className={operatorClass}>
+            −
           </button>
 
           <button type="button" onClick={() => append("1")} className={numberClass}>
@@ -289,56 +295,95 @@ export function ScientificCalculatorTool() {
           <button type="button" onClick={() => append("3")} className={numberClass}>
             3
           </button>
-          <button type="button" onClick={() => append("-")} className={operatorClass}>
-            −
+          <button type="button" onClick={() => append("+")} className={operatorClass}>
+            +
           </button>
 
+          <button type="button" onClick={toggleSign} className={numberClass}>
+            ±
+          </button>
           <button type="button" onClick={() => append("0")} className={numberClass}>
             0
           </button>
           <button type="button" onClick={() => append(".")} className={numberClass}>
             .
           </button>
-          <button type="button" onClick={toggleSign} className={numberClass}>
-            ±
-          </button>
-          <button type="button" onClick={() => append("+")} className={operatorClass}>
-            +
+          <button type="button" onClick={() => evaluate()} className={equalsClass}>
+            =
           </button>
         </div>
-      </div>
 
-      {history.length > 0 ? (
-        <div className="mx-auto w-full max-w-md">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium">History</p>
-            <button
-              type="button"
-              onClick={() => setHistory([])}
-              className="text-muted-foreground hover:text-foreground text-xs"
-            >
-              Clear history
-            </button>
-          </div>
-          <div className="mt-2 flex flex-col gap-1">
-            {history.map((item) => (
+        <div className="mt-3">
+          <AdvancedOptions label="More options">
+            <div className="grid grid-cols-5 gap-2">
               <button
-                key={item.timestamp}
                 type="button"
-                onClick={() => handleHistoryCopy(item.result)}
-                className="border-line bg-card hover:bg-secondary flex items-center justify-between rounded-md border px-3 py-2 text-left text-xs"
+                onClick={() => setAngleMode((m) => (m === "deg" ? "rad" : "deg"))}
+                className={functionClass}
               >
-                <span className="text-muted-foreground truncate font-mono">
-                  {item.expression} = {item.result}
-                </span>
-                <span className="text-muted-foreground ml-2 shrink-0 font-mono">
-                  {new Date(item.timestamp).toLocaleTimeString()}
-                </span>
+                {angleMode === "deg" ? "DEG" : "RAD"}
               </button>
-            ))}
-          </div>
+              <button type="button" onClick={memoryClear} className={functionClass}>
+                MC
+              </button>
+              <button type="button" onClick={memoryRecall} className={functionClass}>
+                MR
+              </button>
+              <button type="button" onClick={memoryAdd} className={functionClass}>
+                M+
+              </button>
+              <button type="button" onClick={memorySubtract} className={functionClass}>
+                M−
+              </button>
+
+              <button type="button" onClick={() => append("(")} className={functionClass}>
+                (
+              </button>
+              <button type="button" onClick={() => append(")")} className={functionClass}>
+                )
+              </button>
+              <button type="button" onClick={() => append("sqrt(")} className={functionClass}>
+                √
+              </button>
+              <button type="button" onClick={() => append("^")} className={functionClass}>
+                x^y
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (display) setDisplay(`1/(${display})`);
+                }}
+                className={functionClass}
+              >
+                1/x
+              </button>
+
+              <button type="button" onClick={() => append("pi")} className={functionClass}>
+                π
+              </button>
+              <button type="button" onClick={() => append("e")} className={functionClass}>
+                e
+              </button>
+              <button type="button" onClick={() => append("sin(")} className={functionClass}>
+                sin
+              </button>
+              <button type="button" onClick={() => append("cos(")} className={functionClass}>
+                cos
+              </button>
+              <button type="button" onClick={() => append("tan(")} className={functionClass}>
+                tan
+              </button>
+
+              <button type="button" onClick={() => append("log10(")} className={functionClass}>
+                log
+              </button>
+              <button type="button" onClick={() => append("log(")} className={functionClass}>
+                ln
+              </button>
+            </div>
+          </AdvancedOptions>
         </div>
-      ) : null}
+      </InputPanel>
     </div>
   );
 }

@@ -9,7 +9,9 @@ export function TextareaInput({
   error,
   disabled,
   label,
+  hint,
   id,
+  ariaLabel,
   ariaInvalid,
 }: {
   value: string;
@@ -20,10 +22,13 @@ export function TextareaInput({
   error?: string | null;
   disabled?: boolean;
   label?: string;
+  hint?: string;
   id?: string;
+  ariaLabel?: string;
   ariaInvalid?: boolean;
 }) {
   const errorId = id ? `${id}-error` : undefined;
+  const hintId = id ? `${id}-hint` : undefined;
 
   return (
     <div className="w-full">
@@ -33,16 +38,23 @@ export function TextareaInput({
         </label>
       ) : null}
 
+      {hint ? (
+        <p id={hintId} className="text-muted-foreground mb-2 text-xs">
+          {hint}
+        </p>
+      ) : null}
+
       <textarea
         id={id}
+        aria-label={ariaLabel}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         rows={minRows}
         disabled={disabled}
         aria-invalid={ariaInvalid ?? Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        className={`text-foreground placeholder:text-muted-foreground bg-card focus:border-line-strong w-full resize-y rounded-md border px-3 py-2.5 text-sm leading-relaxed transition-colors outline-none disabled:opacity-50 ${
+        aria-describedby={error ? errorId : hint ? hintId : undefined}
+        className={`text-foreground placeholder:text-muted-foreground bg-card focus:border-line-strong focus:ring-ring/40 w-full resize-y rounded-md border px-3 py-2.5 text-sm leading-relaxed transition-all duration-150 outline-none focus:ring-2 disabled:opacity-50 ${
           error ? "border-destructive" : "border-line"
         } ${mono ? "font-mono" : ""}`}
       />

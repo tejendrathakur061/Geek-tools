@@ -1,13 +1,13 @@
 "use client";
 
 import { PDFDocument } from "pdf-lib";
-import { ArrowDown, ArrowUp, ImageIcon, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, ImageIcon, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
+import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { StepHint } from "@/components/tools/shared/step-hint";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -58,7 +58,7 @@ function convertToPng(file: File): Promise<ArrayBuffer> {
 
       if (width === 0 || height === 0) {
         cleanup();
-        reject(new Error(`${file.name}: image has no size`));
+        reject(new Error("One image has no size. Try another image."));
         return;
       }
 
@@ -71,7 +71,7 @@ function convertToPng(file: File): Promise<ArrayBuffer> {
 
       if (!context) {
         cleanup();
-        reject(new Error("Could not create a canvas to convert this image"));
+        reject(new Error("This browser can't convert that image. Try another image."));
         return;
       }
 
@@ -83,7 +83,7 @@ function convertToPng(file: File): Promise<ArrayBuffer> {
         cleanup();
 
         if (!blob) {
-          reject(new Error(`${file.name}: could not convert to PNG`));
+          reject(new Error("We couldn't convert one image. Try a PNG or JPEG file."));
           return;
         }
 
@@ -97,7 +97,7 @@ function convertToPng(file: File): Promise<ArrayBuffer> {
 
     image.onerror = () => {
       cleanup();
-      reject(new Error(`${file.name}: could not read this image`));
+      reject(new Error("We couldn't read one image. Try another file."));
     };
 
     image.src = url;
@@ -122,12 +122,14 @@ export function ImagesToPdfTool() {
 
     for (const file of incoming) {
       if (!ACCEPTED_TYPES.includes(file.type)) {
-        toast.error(`${file.name}: unsupported format`);
+        toast.error(
+          `${file.name} is not a PNG, JPEG, or WebP. Remove it and add a supported image.`,
+        );
         continue;
       }
 
       if (file.size > MAX_BYTES) {
-        toast.error(`${file.name}: too large (20MB)`);
+        toast.error(`${file.name} is over 20MB. Use a smaller image.`);
         continue;
       }
 
@@ -141,12 +143,12 @@ export function ImagesToPdfTool() {
     const room = MAX_IMAGES - files.length;
 
     if (room <= 0) {
-      toast.error("Max 30 images");
+      toast.error("You can add up to 30 images.");
       return;
     }
 
     if (accepted.length > room) {
-      toast.error("Max 30 images");
+      toast.error("You can add up to 30 images.");
     }
 
     const next = [...files, ...accepted.slice(0, room)];
@@ -248,7 +250,7 @@ export function ImagesToPdfTool() {
     }
 
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success("Downloaded as images.pdf");
   };
 
   const handleReset = () => {
@@ -256,164 +258,198 @@ export function ImagesToPdfTool() {
     setPageSize("a4");
     setMargin("small");
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-        multiple
-        maxSizeMB={20}
-        onFiles={handleFiles}
-        label="Drop images here or click to browse"
-        hint="PNG, JPEG, or WebP. Up to 20MB each."
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="IMAGES">
+        <StepHint step={1} total={3}>
+          Upload one or more images.
+        </StepHint>
+        <FileDropzone
+          accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+          multiple
+          maxSizeMB={20}
+          onFiles={handleFiles}
+          label="Drop images here or click to browse"
+          hint="PNG, JPEG, or WebP up to 20MB each. Any image from your phone or computer works."
+          disabled={isProcessing}
+        />
 
-      {files.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          {files.map((file, index) => (
-            <div
-              key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
-              className="border-line bg-card flex items-center gap-3 rounded-md border p-3"
-            >
-              <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+        {files.length > 0 ? (
+          <div className="mt-4">
+            <StepHint step={2} total={3}>
+              Use the arrows to set the page order.
+            </StepHint>
+          </div>
+        ) : null}
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{file.name}</p>
-                <p className="text-muted-foreground font-mono text-xs">{formatBytes(file.size)}</p>
+        {files.length > 0 ? (
+          <div className="mt-3 flex flex-col gap-2">
+            {files.map((file, index) => (
+              <div
+                key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                className="border-line bg-background flex items-center gap-3 rounded-md border p-3"
+              >
+                <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm">{file.name}</p>
+                  <p className="text-muted-foreground font-mono text-xs">
+                    {formatBytes(file.size)}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveUp(index)}
+                    disabled={index === 0 || isProcessing}
+                    aria-label={`Move ${file.name} up`}
+                    className={iconButton}
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => moveDown(index)}
+                    disabled={index === files.length - 1 || isProcessing}
+                    aria-label={`Move ${file.name} down`}
+                    className={iconButton}
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => remove(index)}
+                    disabled={isProcessing}
+                    aria-label={`Remove ${file.name}`}
+                    className={iconButton}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
+            ))}
+          </div>
+        ) : null}
 
-              <div className="flex shrink-0 items-center gap-1">
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <p className="text-muted-foreground text-xs font-medium">Page size</p>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { value: "a4", label: "A4" },
+                  { value: "letter", label: "Letter" },
+                  { value: "fit", label: "Fit image" },
+                ] as const
+              ).map((option) => (
                 <button
+                  key={option.value}
                   type="button"
-                  onClick={() => moveUp(index)}
-                  disabled={index === 0 || isProcessing}
-                  aria-label={`Move ${file.name} up`}
-                  className={iconButton}
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => moveDown(index)}
-                  disabled={index === files.length - 1 || isProcessing}
-                  aria-label={`Move ${file.name} down`}
-                  className={iconButton}
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
+                  onClick={() => setPageSize(option.value)}
                   disabled={isProcessing}
-                  aria-label={`Remove ${file.name}`}
-                  className={iconButton}
+                  aria-pressed={pageSize === option.value}
+                  className={`${optionBase} ${pageSize === option.value ? optionActive : optionIdle}`}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  {option.label}
                 </button>
+              ))}
+            </div>
+
+            {pageSize === "fit" ? (
+              <p className="text-muted-foreground text-xs">
+                Fit image makes each page match its image&apos;s aspect ratio.
+              </p>
+            ) : null}
+          </div>
+
+          <AdvancedOptions label="More options">
+            <div className="flex flex-col gap-1.5">
+              <p className="text-muted-foreground text-xs font-medium">Page margin</p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { value: "none", label: "None" },
+                    { value: "small", label: "Small" },
+                    { value: "medium", label: "Medium" },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setMargin(option.value)}
+                    disabled={isProcessing}
+                    aria-pressed={margin === option.value}
+                    className={`${optionBase} ${margin === option.value ? optionActive : optionIdle}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
-          ))}
+          </AdvancedOptions>
         </div>
-      ) : null}
+      </InputPanel>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-muted-foreground text-xs font-medium">Page size</p>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { value: "a4", label: "A4" },
-                { value: "letter", label: "Letter" },
-                { value: "fit", label: "Fit image" },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setPageSize(option.value)}
-                disabled={isProcessing}
-                aria-pressed={pageSize === option.value}
-                className={`${optionBase} ${pageSize === option.value ? optionActive : optionIdle}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+      <StepHint step={3} total={3}>
+        Click Create PDF, then download it.
+      </StepHint>
 
-          {pageSize === "fit" ? (
-            <p className="text-muted-foreground text-xs">
-              Fit image makes each page match its image&apos;s aspect ratio.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <p className="text-muted-foreground text-xs font-medium">Margin</p>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { value: "none", label: "None" },
-                { value: "small", label: "Small" },
-                { value: "medium", label: "Medium" },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setMargin(option.value)}
-                disabled={isProcessing}
-                aria-pressed={margin === option.value}
-                className={`${optionBase} ${margin === option.value ? optionActive : optionIdle}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleCreate}
           disabled={files.length === 0 || isProcessing}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
           Create PDF ({files.length} {files.length === 1 ? "image" : "images"})
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {isProcessing ? <ProcessingIndicator progress={progress} label="CREATING PDF…" /> : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="▤"
+        emptyTitle="Your PDF will appear here"
+        emptyHint="Add images, set the order, then click Create PDF"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Creating PDF…"
+        progress={progress}
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">
               Ready · {result.pageCount} {result.pageCount === 1 ? "page" : "pages"} ·{" "}
               {formatBytes(result.blob.size)}
             </p>
-            <p className="text-muted-foreground text-xs">Click Download to save the PDF.</p>
+            <p className="text-muted-foreground text-xs">Click Download above to save the PDF.</p>
           </div>
         ) : null}
-
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">
-            Add images to build a PDF.
-          </p>
-        ) : null}
-      </div>
+      </OutputPanel>
     </div>
   );
 }

@@ -14,8 +14,8 @@ export function useLocalStorage<T>(
       if (item !== null) {
         setStoredValue(JSON.parse(item) as T);
       }
-    } catch {
-      // Keep the initial value when the saved data cannot be read.
+    } catch (error) {
+      console.warn("Failed to read stored value", error);
     }
   }, [key]);
 
@@ -26,8 +26,8 @@ export function useLocalStorage<T>(
 
         try {
           window.localStorage.setItem(key, JSON.stringify(next));
-        } catch {
-          // Ignore storage errors such as a full disk or blocked storage.
+        } catch (error) {
+          console.warn("Failed to store value", error);
         }
 
         return next;
@@ -44,8 +44,8 @@ export function useLocalStorage<T>(
 
       try {
         setStoredValue(event.newValue === null ? initialValue : (JSON.parse(event.newValue) as T));
-      } catch {
-        // Ignore data from other tabs that cannot be parsed.
+      } catch (error) {
+        console.warn("Failed to parse stored value from another tab", error);
       }
     };
 

@@ -1,28 +1,27 @@
 "use client";
 
+import { Copy, Download } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
 import { ErrorPanel } from "@/components/tools/shared/error-panel";
 import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
 import { TextareaInput } from "@/components/tools/shared/textarea-input";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { useToolState } from "@/lib/hooks/use-tool-state";
+import { useToolShortcuts } from "@/lib/hooks/use-tool-shortcuts";
 import { copyToClipboard } from "@/lib/utils/copy";
 import { downloadText } from "@/lib/utils/download";
 
-const controlClass =
-  "text-xs px-3 h-8 rounded-md border border-line bg-card hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
-
 function parseJson(text: string): unknown {
   if (text.trim() === "") {
-    throw new Error("Invalid JSON: the input is empty.");
+    throw new Error("No JSON entered. Paste some JSON and try again.");
   }
 
   try {
     return JSON.parse(text);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid JSON: ${message}`);
+    throw new Error(`JSON isn't valid. ${message}. Fix the error and try again.`);
   }
 }
 
@@ -35,15 +34,16 @@ function countTopLevelKeys(value: unknown): number {
 }
 
 const EXAMPLE_JSON =
-  '{"name":"GeekTools","version":"1.0","features":["fast","private","free"],"config":{"theme":"dark","autoSave":true},"stats":{"tools":30,"categories":6}}';
+  '{"name":"Alice","age":30,"hobbies":["reading","hiking"],"address":{"city":"Mumbai","pincode":"400001"}}';
 
 export function JsonFormatterTool() {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(EXAMPLE_JSON);
 
   const handleTryExample = () => setInput(EXAMPLE_JSON);
   const { state, result, error, run, reset } = useToolState<string>();
 
   const isProcessing = state === "processing";
+  const hasResult = state === "success" && typeof result === "string";
   const currentOutput = typeof result === "string" ? result : input;
 
   const handleFormat = () => run(() => JSON.stringify(parseJson(input), null, 2));
@@ -76,17 +76,51 @@ export function JsonFormatterTool() {
   const handleReset = () => {
     setInput("");
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
+  useToolShortcuts({
+    onCopy: handleCopy,
+    onDownload: handleDownload,
+    onReset: handleReset,
+    onPrimary: handleFormat,
+  });
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <div className="border-line bg-card rounded-md border p-4 md:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
+              INPUT
+            </span>
+            <span className="text-muted-foreground/40 font-mono text-[10px]">JSON</span>
+          </div>
+          <TryExample onLoad={handleTryExample} />
+        </div>
+
+        <TextareaInput
+          value={input}
+          onChange={setInput}
+          placeholder='{"hello": "world"}'
+          mono
+          minRows={12}
+          id="json-input"
+          ariaLabel="JSON input"
+          ariaInvalid={state === "error"}
+        />
+
+        <p className="text-muted-foreground/60 mt-2 font-mono text-[10px]">
+          {input.length} characters
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleFormat}
           disabled={isProcessing}
-          className={controlClass}
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
           Format
         </button>
@@ -94,7 +128,7 @@ export function JsonFormatterTool() {
           type="button"
           onClick={handleMinify}
           disabled={isProcessing}
-          className={controlClass}
+          className="border-line bg-card hover:bg-secondary h-9 rounded-md border px-4 text-sm transition-colors disabled:opacity-50"
         >
           Minify
         </button>
@@ -102,52 +136,73 @@ export function JsonFormatterTool() {
           type="button"
           onClick={handleValidate}
           disabled={isProcessing}
-          className={controlClass}
+          className="border-line bg-card hover:bg-secondary h-9 rounded-md border px-4 text-sm transition-colors disabled:opacity-50"
         >
           Validate
         </button>
-      </div>
-
-      <div className="flex justify-end">
+        <div className="flex-1" />
         <button
           type="button"
-          onClick={handleTryExample}
-          className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
+          onClick={handleReset}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors"
         >
-          Try an example
+          Reset
         </button>
       </div>
 
-      <TextareaInput
-        value={input}
-        onChange={setInput}
-        minRows={14}
-        mono
-        placeholder='{"hello": "world"}'
-        ariaInvalid={state === "error"}
-      />
+      <div className="border-line bg-card rounded-md border p-4 md:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
+              OUTPUT
+            </span>
+            {hasResult ? (
+              <span className="text-muted-foreground/40 font-mono text-[10px]">· READY</span>
+            ) : null}
+          </div>
 
-      <ActionBar
-        onCopy={handleCopy}
-        onDownload={handleDownload}
-        onReset={handleReset}
-        copyDisabled={isProcessing}
-        downloadDisabled={isProcessing}
-      />
+          {hasResult ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+              >
+                <Copy className="h-3 w-3" />
+                Copy
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+              >
+                <Download className="h-3 w-3" />
+                Download
+              </button>
+            </div>
+          ) : null}
+        </div>
 
-      <div>
-        {state === "success" && typeof result === "string" ? (
-          <pre className="border-line bg-card max-h-[400px] overflow-auto rounded-md border p-3 font-mono text-xs break-all whitespace-pre-wrap">
+        {state === "processing" ? <ProcessingIndicator label="Formatting…" /> : null}
+
+        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
+
+        {hasResult ? (
+          <pre className="border-line bg-background max-h-[500px] overflow-auto rounded-md border p-3 font-mono text-xs break-all whitespace-pre-wrap">
             {result}
           </pre>
         ) : null}
 
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "processing" ? <ProcessingIndicator /> : null}
-
         {state === "idle" ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">Output will appear here.</p>
+          <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+            <div className="text-muted-foreground/30 font-mono text-4xl tracking-tighter">
+              {"{ }"}
+            </div>
+            <p className="text-muted-foreground text-xs">Your formatted JSON will appear here</p>
+            <p className="text-muted-foreground/60 font-mono text-[10px]">
+              Click Format, Minify, or Validate above
+            </p>
+          </div>
         ) : null}
       </div>
     </div>

@@ -62,7 +62,7 @@ const sections = [
 export default function TermsPage() {
   return (
     <main className="flex-1">
-      <section className="mx-auto max-w-3xl px-6 pt-20 pb-12 md:pt-28">
+      <section className="mx-auto max-w-3xl px-4 pt-20 pb-12 md:px-6 md:pt-28">
         <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">Legal</p>
         <h1 className="mt-4 text-4xl leading-[1.05] font-semibold tracking-[-0.03em] md:text-5xl">
           Terms of Service
@@ -73,7 +73,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <section className="mx-auto max-w-3xl px-6 pb-20">
+      <section className="mx-auto max-w-3xl px-4 pb-20 md:px-6">
         <div className="flex flex-col gap-10">
           {sections.map((section) => (
             <div key={section.title}>

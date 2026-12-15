@@ -371,7 +371,7 @@ export const tools: Tool[] = [
     slug: "image-metadata-viewer",
     name: "Image Metadata Viewer",
     category: "image",
-    description: "View and remove EXIF metadata from an image.",
+    description: "See the hidden details in a photo, and remove them.",
     keywords: ["exif", "metadata", "gps", "strip"],
     icon: "Info",
     phase: 7,
@@ -403,37 +403,127 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: "background-remover",
+    slug: "background-remover",
+    name: "Background Remover",
+    category: "image",
+    description: "Remove the background from any image. The AI runs in your browser.",
+    keywords: [
+      "background remover",
+      "remove background",
+      "transparent background",
+      "bg remover",
+      "cutout",
+      "ai background",
+    ],
+    icon: "Scissors",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/image/background-remover-tool").then((module) => ({
+        default: module.BackgroundRemoverTool,
+      })),
+    faqs: [
+      {
+        question: "Is my image uploaded to a server?",
+        answer:
+          "No. The AI model runs entirely in your browser using ONNX Runtime Web. Your image never leaves your device — no uploads, no server processing.",
+      },
+      {
+        question: "Why does the first use take so long?",
+        answer:
+          "The first time you use this tool, your browser downloads a ~40MB AI model. This is a one-time download — the model is cached, so subsequent uses are much faster (typically 2-5 seconds per image).",
+      },
+      {
+        question: "How does background removal work?",
+        answer:
+          "The tool uses a U2Net-based segmentation model — the same class of model used by professional photo editing tools. It analyzes the image to identify the foreground subject and creates a transparent mask. For complex images (hair, fur, transparent objects), results are approximate — manual touchup may still be needed.",
+      },
+      {
+        question: "What image types work best?",
+        answer:
+          "Photos with a clear foreground subject on a distinct background work best — product photos, portraits, illustrations, animals. Extremely busy backgrounds, transparent subjects (glass, water), or images with no clear subject may produce imperfect results.",
+      },
+    ],
+  },
+  {
+    id: "steganography",
+    slug: "steganography",
+    name: "Steganography",
+    category: "image",
+    description: "Hide a secret message inside a PNG image, or reveal one.",
+    keywords: [
+      "steganography",
+      "hide text in image",
+      "lsb",
+      "secret message",
+      "invisible text",
+      "encode text in image",
+      "decode hidden text",
+    ],
+    icon: "Lock",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/image/steganography-tool").then((module) => ({
+        default: module.SteganographyTool,
+      })),
+    faqs: [
+      {
+        question: "How does this work?",
+        answer:
+          "Your text is converted to bytes, then each bit is stored in the least-significant bit of successive pixels' RGB channels. The visual change is invisible — each color channel shifts by at most 1/255 in value. That's ~0.4% brightness change per pixel, undetectable.",
+      },
+      {
+        question: "Why only PNG?",
+        answer:
+          "JPEG uses lossy compression — it re-quantizes pixel values, which destroys the least-significant bits where the message is stored. If you re-save the image as JPEG, the hidden text is gone. PNG is lossless.",
+      },
+      {
+        question: "Can anyone decode this?",
+        answer:
+          "Anyone who knows LSB steganography and has the encoded image can extract the text — it's not encryption, just hiding. If you need real secrecy, use the Text Encryption tool with a password before hiding.",
+      },
+      {
+        question: "How much text can I hide?",
+        answer:
+          "Capacity is (width × height × 3) / 8 bytes, minus a 4-byte length prefix. For a 1000×1000 image, that's roughly 375 KB. The tool shows capacity before you encode, and warns if your text is too large.",
+      },
+    ],
+  },
+  {
     id: "favicon-generator",
     slug: "favicon-generator",
     name: "Favicon Generator",
     category: "image",
-    description: "Make the favicon sizes a browser and phone need from one image.",
-    keywords: ["favicon", "icon", "ico", "site"],
-    icon: "AppWindow",
-    phase: 7,
+    description: "Turn one image into all the favicon files your site needs.",
+    keywords: ["favicon", "favicon generator", "ico", "site icon", "apple touch icon", "manifest"],
+    icon: "Image",
+    phase: 12,
     status: "live",
     component: () =>
-      import("@/components/tools/image/image-favicon-generator-tool").then((module) => ({
+      import("@/components/tools/image/favicon-generator-tool").then((module) => ({
         default: module.FaviconGeneratorTool,
       })),
     faqs: [
       {
-        question: "Which sizes are generated?",
+        question: "What sizes are generated?",
         answer:
-          "16, 32, 48, 180, 192, and 512 pixels. These cover browser tabs, Apple touch icons, and PWA manifest icons.",
+          "16, 32, 48, 96, 180, 192, and 512px PNGs, plus a multi-resolution favicon.ico (16/32/48 combined). The 180px file is named apple-touch-icon.png for iOS. A sample HTML snippet and manifest.json snippet are included in the ZIP.",
       },
       {
-        question: "Is the output a .ico file?",
+        question: "My image isn't square. What happens?",
         answer:
-          "No. Modern browsers accept PNG favicons. You can reference the PNGs in your HTML and manifest.",
+          "The image is center-cropped to square before resizing. For best results, upload a square image (or crop yours first). The tool warns you if your upload isn't square.",
       },
       {
-        question: "Can I use any image?",
-        answer: "Yes. Square images work best; non-square images are stretched to fit each size.",
+        question: "Is my image uploaded to a server?",
+        answer: "No. All resizing and ICO packing happen in your browser.",
       },
       {
-        question: "Is my image uploaded?",
-        answer: "No. Everything runs in your browser using the Canvas API.",
+        question: "Where do I put the files?",
+        answer:
+          "Copy them to your site's public/ folder (or wherever static assets are served). Paste the HTML snippet into your <head>. Add the manifest snippet to your site.webmanifest or manifest.json.",
       },
     ],
   },
@@ -444,7 +534,7 @@ export const tools: Tool[] = [
     slug: "json-formatter",
     name: "JSON Formatter",
     category: "developer",
-    description: "Pretty-print or minify JSON and find the line where it breaks.",
+    description: "Make JSON easy to read, or squeeze it into less space.",
     keywords: ["json", "format", "validate", "minify"],
     icon: "Braces",
     phase: 8,
@@ -480,7 +570,7 @@ export const tools: Tool[] = [
     slug: "base64-encoder",
     name: "Base64 Encoder",
     category: "developer",
-    description: "Encode text or files to Base64 and decode them back.",
+    description: "Turn text into Base64 code, or read Base64 back.",
     keywords: ["base64", "encode", "decode", "text"],
     icon: "Binary",
     phase: 8,
@@ -516,7 +606,7 @@ export const tools: Tool[] = [
     slug: "uuid-generator",
     name: "UUID Generator",
     category: "developer",
-    description: "Generate random UUID v4 values one at a time or in a batch.",
+    description: "Make random IDs for apps, one at a time or in a batch.",
     keywords: ["uuid", "guid", "random", "id"],
     icon: "Fingerprint",
     phase: 8,
@@ -552,7 +642,7 @@ export const tools: Tool[] = [
     slug: "url-encoder",
     name: "URL Encoder",
     category: "developer",
-    description: "Percent-encode or decode text for safe use in URLs.",
+    description: "Make text safe for a web address, or read it back.",
     keywords: ["url", "encode", "decode", "percent"],
     icon: "Link",
     phase: 8,
@@ -588,7 +678,7 @@ export const tools: Tool[] = [
     slug: "hash-generator",
     name: "Hash Generator",
     category: "developer",
-    description: "Create MD5, SHA-1, and SHA-256 hashes from text you type.",
+    description: "Make a fingerprint of your text to check it later.",
     keywords: ["hash", "sha256", "md5", "checksum"],
     icon: "Hash",
     phase: 8,
@@ -625,7 +715,7 @@ export const tools: Tool[] = [
     slug: "jwt-decoder",
     name: "JWT Decoder",
     category: "developer",
-    description: "Read the header and payload of a JSON Web Token.",
+    description: "Read the hidden parts of a login token.",
     keywords: ["jwt", "token", "decode", "auth"],
     icon: "KeyRound",
     phase: 8,
@@ -654,6 +744,284 @@ export const tools: Tool[] = [
         question: "Why does it say my token is expired?",
         answer:
           "The tool compares the exp claim to your device's current time. If your clock is off, expiration check may be inaccurate. In production, always rely on server-side validation.",
+      },
+    ],
+  },
+
+  {
+    id: "regex-tester",
+    slug: "regex-tester",
+    name: "Regex Tester",
+    category: "developer",
+    description: "Find patterns in text and see every match.",
+    keywords: ["regex", "regexp", "regular expression", "match", "test"],
+    icon: "Braces",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/regex-tester-tool").then((module) => ({
+        default: module.RegexTesterTool,
+      })),
+    faqs: [
+      {
+        question: "Which regex flavor does this use?",
+        answer:
+          "JavaScript's built-in RegExp engine. Patterns follow the ECMAScript regular expression specification.",
+      },
+      {
+        question: "What do the flags mean?",
+        answer:
+          "g finds all matches, i ignores case, m makes ^ and $ match line starts/ends, s lets . match newlines, u enables Unicode mode, y sticks to lastIndex.",
+      },
+      {
+        question: "Are my test strings uploaded?",
+        answer: "No. Matching runs entirely in your browser. Nothing leaves your device.",
+      },
+      {
+        question: "Why does my pattern throw an error?",
+        answer:
+          "Invalid syntax (unbalanced parentheses, bad quantifiers, etc.) is reported inline so you can fix it.",
+      },
+    ],
+  },
+  {
+    id: "timestamp-converter",
+    slug: "timestamp-converter",
+    name: "Timestamp Converter",
+    category: "developer",
+    description: "Turn a number into a date, or a date into a number.",
+    keywords: ["timestamp", "unix", "date", "convert"],
+    icon: "Clock",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/timestamp-converter-tool").then((module) => ({
+        default: module.TimestampConverterTool,
+      })),
+    faqs: [
+      {
+        question: "Seconds or milliseconds?",
+        answer:
+          "Unix timestamps can be in seconds or milliseconds. Toggle the unit to match your input. Most APIs use seconds.",
+      },
+      {
+        question: "Does this handle time zones?",
+        answer:
+          "The converter shows UTC and your local time. For full time-zone conversion, use the Time Zone Converter tool.",
+      },
+      {
+        question: "Is my data uploaded?",
+        answer: "No. Conversion runs entirely in your browser.",
+      },
+      {
+        question: "Why is my date invalid?",
+        answer:
+          "Dates must be in a recognized format like ISO 8601 (2024-01-01T00:00:00Z). Check the format and try again.",
+      },
+    ],
+  },
+  {
+    id: "json-to-typescript",
+    slug: "json-to-typescript",
+    name: "JSON to TypeScript",
+    category: "developer",
+    description: "Turn JSON data into TypeScript types.",
+    keywords: ["json", "typescript", "interface", "types"],
+    icon: "Braces",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/json-to-typescript-tool").then((module) => ({
+        default: module.JsonToTypeScriptTool,
+      })),
+    faqs: [
+      {
+        question: "What does the root name do?",
+        answer: "It sets the name of the top-level interface or type generated from your JSON.",
+      },
+      {
+        question: "Are nested objects supported?",
+        answer: "Yes. Nested objects become their own interfaces, and arrays become typed arrays.",
+      },
+      {
+        question: "Is my JSON uploaded?",
+        answer: "No. Generation happens entirely in your browser.",
+      },
+      {
+        question: "What if my JSON is invalid?",
+        answer: "The tool shows the parser error so you can fix the JSON and try again.",
+      },
+    ],
+  },
+  {
+    id: "yaml-json",
+    slug: "yaml-json",
+    name: "YAML ↔ JSON",
+    category: "developer",
+    description: "Switch your data between YAML and JSON.",
+    keywords: ["yaml", "json", "convert"],
+    icon: "FileCode",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/yaml-json-tool").then((module) => ({
+        default: module.YamlJsonTool,
+      })),
+    faqs: [
+      {
+        question: "Which direction can I convert?",
+        answer: "Both. Convert YAML to JSON or JSON to YAML with the mode toggle.",
+      },
+      {
+        question: "Does it preserve comments?",
+        answer: "No. JSON has no comments, so YAML comments are dropped when converting to JSON.",
+      },
+      {
+        question: "Is my data uploaded?",
+        answer: "No. Conversion runs entirely in your browser.",
+      },
+      {
+        question: "What if my input is invalid?",
+        answer: "The tool reports the parse error so you can correct it.",
+      },
+    ],
+  },
+  {
+    id: "sql-formatter",
+    slug: "sql-formatter",
+    name: "SQL Formatter",
+    category: "developer",
+    description: "Make SQL queries easy to read.",
+    keywords: ["sql", "format", "query"],
+    icon: "FileCode",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/sql-formatter-tool").then((module) => ({
+        default: module.SqlFormatterTool,
+      })),
+    faqs: [
+      {
+        question: "Does it change my query logic?",
+        answer: "No. It only adjusts whitespace and keyword casing. The query stays the same.",
+      },
+      {
+        question: "Which SQL dialects are supported?",
+        answer:
+          "Generic SQL. Keywords from common dialects are recognized, but dialect-specific syntax is left as-is.",
+      },
+      {
+        question: "Is my SQL uploaded?",
+        answer: "No. Formatting happens entirely in your browser.",
+      },
+      {
+        question: "Can I minify instead of format?",
+        answer: "This tool focuses on readable formatting. Use a minifier separately if needed.",
+      },
+    ],
+  },
+  {
+    id: "cron-parser",
+    slug: "cron-parser",
+    name: "Cron Parser",
+    category: "developer",
+    description: "See when a schedule will run next.",
+    keywords: ["cron", "schedule", "parser"],
+    icon: "Clock",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/cron-parser-tool").then((module) => ({
+        default: module.CronParserTool,
+      })),
+    faqs: [
+      {
+        question: "How many fields does it expect?",
+        answer:
+          "Five fields: minute, hour, day of month, month, and day of week. Standard Unix cron format.",
+      },
+      {
+        question: "How many next runs does it show?",
+        answer: "The next 5 scheduled runs from now, based on your expression.",
+      },
+      {
+        question: "Is my expression uploaded?",
+        answer: "No. Parsing happens entirely in your browser.",
+      },
+      {
+        question: "Why does it say invalid?",
+        answer:
+          "Fields must be valid ranges or wildcards. Check each field's allowed range and syntax.",
+      },
+    ],
+  },
+  {
+    id: "html-entity",
+    slug: "html-entity",
+    name: "HTML Entity Encoder/Decoder",
+    category: "developer",
+    description: "Turn special HTML characters into safe codes, or back.",
+    keywords: ["html", "entity", "encode", "decode"],
+    icon: "FileCode",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/html-entity-tool").then((module) => ({
+        default: module.HtmlEntityTool,
+      })),
+    faqs: [
+      {
+        question: "Which entities are encoded?",
+        answer:
+          "The common ones: &, <, >, \", and '. These cover the characters that need escaping in HTML.",
+      },
+      {
+        question: "Can I decode named entities?",
+        answer:
+          "Yes. Decoding uses the browser's HTML parser, which understands named entities too.",
+      },
+      {
+        question: "Is my text uploaded?",
+        answer: "No. Encoding and decoding happen entirely in your browser.",
+      },
+      {
+        question: "Does it handle Unicode?",
+        answer: "Yes. Unicode characters pass through unchanged unless they need entity encoding.",
+      },
+    ],
+  },
+  {
+    id: "json-escape",
+    slug: "json-escape",
+    name: "JSON Escape/Unescape",
+    category: "developer",
+    description: "Make text safe inside JSON, or read it back.",
+    keywords: ["json", "escape", "unescape"],
+    icon: "Braces",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/developer/json-escape-tool").then((module) => ({
+        default: module.JsonEscapeTool,
+      })),
+    faqs: [
+      {
+        question: "What does escape do?",
+        answer:
+          "It wraps your text as a JSON string, escaping quotes, newlines, and control characters.",
+      },
+      {
+        question: "What does unescape do?",
+        answer: "It parses a JSON string and returns the raw text inside it.",
+      },
+      {
+        question: "Is my text uploaded?",
+        answer: "No. Processing happens entirely in your browser.",
+      },
+      {
+        question: "Why does unescape fail?",
+        answer:
+          "The input must be a valid JSON string (quoted). Plain text without quotes is not valid.",
       },
     ],
   },
@@ -773,7 +1141,7 @@ export const tools: Tool[] = [
     slug: "markdown-editor",
     name: "Markdown Editor",
     category: "text",
-    description: "Write Markdown and see a live sanitized preview side by side.",
+    description: "Write Markdown and see the result as you type.",
     keywords: ["markdown", "preview", "editor", "md"],
     icon: "FileText",
     phase: 9,
@@ -814,7 +1182,11 @@ export const tools: Tool[] = [
     keywords: ["duplicate", "lines", "unique", "list"],
     icon: "ListMinus",
     phase: 9,
-    status: "coming-soon",
+    status: "live",
+    component: () =>
+      import("@/components/tools/text/remove-duplicate-lines-tool").then((module) => ({
+        default: module.RemoveDuplicateLinesTool,
+      })),
   },
   {
     id: "lorem-ipsum-generator",
@@ -859,7 +1231,7 @@ export const tools: Tool[] = [
     slug: "scientific-calculator",
     name: "Scientific Calculator",
     category: "productivity",
-    description: "Evaluate math expressions with trig, logs, and memory.",
+    description: "Do math with powers, roots, and trigonometry.",
     keywords: ["calculator", "scientific", "math", "trig"],
     icon: "Calculator",
     phase: 10,
@@ -899,14 +1271,18 @@ export const tools: Tool[] = [
     keywords: ["percent", "percentage", "increase", "decrease"],
     icon: "Percent",
     phase: 10,
-    status: "coming-soon",
+    status: "live",
+    component: () =>
+      import("@/components/tools/productivity/percentage-calculator-tool").then((module) => ({
+        default: module.PercentageCalculatorTool,
+      })),
   },
   {
     id: "unit-converter",
     slug: "unit-converter",
     name: "Unit Converter",
     category: "productivity",
-    description: "Convert length, weight, volume, and temperature units.",
+    description: "Change between units like meters, pounds, and degrees.",
     keywords: ["convert", "units", "metric", "temperature"],
     icon: "Ruler",
     phase: 10,
@@ -983,14 +1359,18 @@ export const tools: Tool[] = [
     keywords: ["pomodoro", "timer", "focus", "break"],
     icon: "Timer",
     phase: 10,
-    status: "coming-soon",
+    status: "live",
+    component: () =>
+      import("@/components/tools/productivity/pomodoro-timer-tool").then((module) => ({
+        default: module.PomodoroTimerTool,
+      })),
   },
   {
     id: "timezone-converter",
     slug: "timezone-converter",
     name: "Time Zone Converter",
     category: "productivity",
-    description: "Convert a time between time zones worldwide.",
+    description: "See what time it is in other places.",
     keywords: ["timezone", "convert", "time", "utc"],
     icon: "Clock",
     phase: 10,
@@ -1031,7 +1411,11 @@ export const tools: Tool[] = [
     keywords: ["date", "difference", "days", "between"],
     icon: "CalendarRange",
     phase: 10,
-    status: "coming-soon",
+    status: "live",
+    component: () =>
+      import("@/components/tools/productivity/date-difference-calculator-tool").then((module) => ({
+        default: module.DateDifferenceCalculatorTool,
+      })),
   },
 
   // Utility — phase 11
@@ -1120,7 +1504,11 @@ export const tools: Tool[] = [
     keywords: ["color", "hex", "rgb", "palette"],
     icon: "Palette",
     phase: 11,
-    status: "coming-soon",
+    status: "live",
+    component: () =>
+      import("@/components/tools/utility/color-picker-tool").then((module) => ({
+        default: module.ColorPickerTool,
+      })),
   },
   {
     id: "random-number-generator",
@@ -1131,7 +1519,11 @@ export const tools: Tool[] = [
     keywords: ["random", "number", "dice", "range"],
     icon: "Dices",
     phase: 11,
-    status: "coming-soon",
+    status: "live",
+    component: () =>
+      import("@/components/tools/utility/random-number-generator-tool").then((module) => ({
+        default: module.RandomNumberGeneratorTool,
+      })),
   },
   {
     id: "color-converter",
@@ -1211,7 +1603,7 @@ export const tools: Tool[] = [
     slug: "password-strength-checker",
     name: "Password Strength Checker",
     category: "utility",
-    description: "Measure password strength, entropy, and estimated crack time.",
+    description: "See how strong a password is and how to improve it.",
     keywords: ["password", "strength", "entropy", "security"],
     icon: "ShieldCheck",
     phase: 11,
@@ -1252,7 +1644,47 @@ export const tools: Tool[] = [
     keywords: ["slug", "url", "seo", "permalink"],
     icon: "Link2",
     phase: 11,
-    status: "coming-soon",
+    status: "live",
+    component: () =>
+      import("@/components/tools/utility/slug-generator-tool").then((module) => ({
+        default: module.SlugGeneratorTool,
+      })),
+  },
+  {
+    id: "barcode-generator",
+    slug: "barcode-generator",
+    name: "Barcode Generator",
+    category: "utility",
+    description: "Make a scannable barcode and download it as an image.",
+    keywords: ["barcode", "barcode generator", "code128", "ean13", "upc", "code39", "ean"],
+    icon: "ScanBarcode",
+    phase: 12,
+    status: "live",
+    component: () =>
+      import("@/components/tools/utility/barcode-generator-tool").then((module) => ({
+        default: module.BarcodeGeneratorTool,
+      })),
+    faqs: [
+      {
+        question: "Which barcode formats are supported?",
+        answer:
+          "Code128, EAN-13, UPC-A, and Code39. Code128 handles any ASCII text. EAN-13 and UPC-A are for retail products (numeric only). Code39 is a legacy alphanumeric format used in industrial contexts.",
+      },
+      {
+        question: "Why is the barcode always black and white?",
+        answer:
+          "Because barcodes need reliable scanning. Colored bars or non-white backgrounds can cause scanners to fail. Only change the surrounding design — not the barcode itself.",
+      },
+      {
+        question: "Will this barcode scan?",
+        answer:
+          "Yes — every barcode is generated to the standard spec and should be scannable by any modern scanner or phone app. Print at the size you'll use it (barcodes scale).",
+      },
+      {
+        question: "Is my data sent to a server?",
+        answer: "No. All barcode rendering happens in your browser using the jsbarcode library.",
+      },
+    ],
   },
 ];
 

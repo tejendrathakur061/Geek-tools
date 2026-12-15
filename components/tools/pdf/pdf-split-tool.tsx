@@ -1,13 +1,13 @@
 "use client";
 
 import JSZip from "jszip";
+import { Download } from "lucide-react";
 import { PDFDocument } from "pdf-lib";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { StepHint } from "@/components/tools/shared/step-hint";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -123,7 +123,7 @@ export function PdfSplitTool() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [mode, setMode] = useState<SplitMode>("everyN");
-  const [rangesInput, setRangesInput] = useState("");
+  const [rangesInput, setRangesInput] = useState("1-3, 5, 7-10");
   const [everyN, setEveryN] = useState(1);
 
   const { state, result, error, progress, run, reset, setProgress } = useToolState<SplitResult>();
@@ -164,12 +164,8 @@ export function PdfSplitTool() {
       if (pages > MANY_PAGES) {
         toast.warning(`Large PDF (${pages} pages) — this may take a while`);
       }
-    } catch (thrown) {
-      toast.error(
-        thrown instanceof Error
-          ? `Could not read this PDF: ${thrown.message}`
-          : "Could not read this PDF.",
-      );
+    } catch {
+      toast.error("We couldn't read that PDF. Check that it opens and try again.");
       setFile(null);
       setPageCount(null);
     }
@@ -260,7 +256,7 @@ export function PdfSplitTool() {
     }
 
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success(`Downloaded as ${result.filename}`);
   };
 
   const handleReset = () => {
@@ -270,7 +266,7 @@ export function PdfSplitTool() {
     setRangesInput("");
     setEveryN(1);
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   const modeHint =
@@ -279,114 +275,145 @@ export function PdfSplitTool() {
       : "Use commas to separate ranges. Page numbers start at 1. Example: '1-3, 5, 7-10'.";
 
   return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="application/pdf,.pdf"
-        multiple={false}
-        maxSizeMB={200}
-        onFiles={handleFiles}
-        label="Drop a PDF here or click to browse"
-        hint="One PDF, up to 200MB"
-        disabled={isProcessing}
-      />
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="PDF">
+        <StepHint step={1} total={3}>
+          Upload one PDF.
+        </StepHint>
+        <FileDropzone
+          accept="application/pdf,.pdf"
+          multiple={false}
+          maxSizeMB={200}
+          onFiles={handleFiles}
+          label="Drop a PDF here or click to browse"
+          hint="One PDF, up to 200MB. Any PDF works — try one from your device."
+          disabled={isProcessing}
+        />
 
-      {file ? (
-        <p className="text-muted-foreground font-mono text-xs">
-          {file.name} · {pageCount === null ? "reading…" : `${pageCount} pages`} ·{" "}
-          {formatBytes(file.size)}
-        </p>
-      ) : null}
+        {file ? (
+          <p className="text-muted-foreground mt-3 font-mono text-xs">
+            {file.name} · {pageCount === null ? "reading…" : `${pageCount} pages`} ·{" "}
+            {formatBytes(file.size)}
+          </p>
+        ) : null}
 
-      {file ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <p className="text-muted-foreground text-xs font-medium">Split mode</p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { value: "everyN", label: "Split every N pages" },
-                  { value: "ranges", label: "Split by page ranges" },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setMode(option.value)}
-                  disabled={isProcessing}
-                  aria-pressed={mode === option.value}
-                  className={`${optionBase} ${mode === option.value ? optionActive : optionIdle}`}
-                >
-                  {option.label}
-                </button>
-              ))}
+        {file ? (
+          <div className="mt-4 flex flex-col gap-3">
+            <StepHint step={2} total={3}>
+              Choose how to split the pages.
+            </StepHint>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-muted-foreground text-xs font-medium">How to split</p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { value: "everyN", label: "Every N pages" },
+                    { value: "ranges", label: "Choose pages" },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setMode(option.value)}
+                    disabled={isProcessing}
+                    aria-pressed={mode === option.value}
+                    className={`${optionBase} ${mode === option.value ? optionActive : optionIdle}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {mode === "everyN" ? (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-muted-foreground text-xs font-medium">Pages per file</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={pageCount ?? 1}
+                  value={everyN}
+                  disabled={isProcessing}
+                  onChange={(event) => setEveryN(Number(event.target.value))}
+                  className="border-line bg-card focus:border-line-strong h-8 w-24 rounded-md border px-2 font-mono text-xs outline-none"
+                />
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-muted-foreground text-xs font-medium">Page ranges</span>
+                <input
+                  type="text"
+                  value={rangesInput}
+                  disabled={isProcessing}
+                  onChange={(event) => setRangesInput(event.target.value)}
+                  placeholder="e.g. 1-3, 5, 7-10"
+                  className="border-line bg-card focus:border-line-strong h-8 w-full max-w-sm rounded-md border px-2 font-mono text-xs outline-none"
+                />
+              </label>
+            )}
+
+            <p className="text-muted-foreground text-xs">{modeHint}</p>
+
+            {mode === "ranges" && rangesInput.trim() !== "" ? (
+              <p
+                className={
+                  rangeCheck.error ? "text-destructive text-xs" : "text-muted-foreground text-xs"
+                }
+              >
+                {rangeCheck.error
+                  ? `Invalid format: ${rangeCheck.error}`
+                  : `${rangeCheck.pages.length} ${rangeCheck.pages.length === 1 ? "page" : "pages"} selected`}
+              </p>
+            ) : null}
           </div>
+        ) : null}
+      </InputPanel>
 
-          {mode === "everyN" ? (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-xs font-medium">Pages per file</span>
-              <input
-                type="number"
-                min={1}
-                max={pageCount ?? 1}
-                value={everyN}
-                disabled={isProcessing}
-                onChange={(event) => setEveryN(Number(event.target.value))}
-                className="border-line bg-card focus:border-line-strong h-8 w-24 rounded-md border px-2 font-mono text-xs outline-none"
-              />
-            </label>
-          ) : (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-xs font-medium">Page ranges</span>
-              <input
-                type="text"
-                value={rangesInput}
-                disabled={isProcessing}
-                onChange={(event) => setRangesInput(event.target.value)}
-                placeholder="e.g. 1-3, 5, 7-10"
-                className="border-line bg-card focus:border-line-strong h-8 w-full max-w-sm rounded-md border px-2 font-mono text-xs outline-none"
-              />
-            </label>
-          )}
+      <StepHint step={3} total={3}>
+        Click Split PDF, then download the result.
+      </StepHint>
 
-          <p className="text-muted-foreground text-xs">{modeHint}</p>
-
-          {mode === "ranges" && rangesInput.trim() !== "" ? (
-            <p
-              className={
-                rangeCheck.error ? "text-destructive text-xs" : "text-muted-foreground text-xs"
-              }
-            >
-              {rangeCheck.error
-                ? `Invalid format: ${rangeCheck.error}`
-                : `${rangeCheck.pages.length} ${rangeCheck.pages.length === 1 ? "page" : "pages"} selected`}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <ActionBar
-        onDownload={handleDownload}
-        onReset={handleReset}
-        downloadDisabled={!result || isProcessing}
-        resetDisabled={isProcessing}
-      >
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleSplit}
           disabled={!file || rangesInvalid || everyNInvalid || isProcessing}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
         >
-          Split
+          Split PDF
         </button>
-      </ActionBar>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={isProcessing}
+          className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+        >
+          Reset
+        </button>
+      </div>
 
-      <div>
-        {state === "processing" ? (
-          <ProcessingIndicator progress={progress} label="SPLITTING…" />
-        ) : null}
-
-        {state === "success" && result ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="✂"
+        emptyTitle="Your split files will appear here"
+        emptyHint="Upload a PDF, choose how to split it, then click Split PDF"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel="Splitting…"
+        progress={progress}
+        action={
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors"
+          >
+            <Download className="h-3 w-3" />
+            Download
+          </button>
+        }
+      >
+        {result ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">
               Ready · {result.outputCount} {result.outputCount === 1 ? "file" : "files"} ·{" "}
@@ -396,19 +423,11 @@ export function PdfSplitTool() {
               {result.filename.endsWith(".zip")
                 ? "The files are packed in one ZIP."
                 : "A single PDF is ready."}{" "}
-              Click Download to save.
+              Click Download above to save.
             </p>
           </div>
         ) : null}
-
-        {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-
-        {state === "idle" ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">
-            Your split files will appear here.
-          </p>
-        ) : null}
-      </div>
+      </OutputPanel>
     </div>
   );
 }

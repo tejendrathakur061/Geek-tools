@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
-import { OutputEmpty } from "@/components/tools/shared/output-empty";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
 import { TextareaInput } from "@/components/tools/shared/textarea-input";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
+import { TryExample } from "@/components/tools/shared/try-example";
 import { useToolState } from "@/lib/hooks/use-tool-state";
+import { useToolShortcuts } from "@/lib/hooks/use-tool-shortcuts";
 import { copyToClipboard } from "@/lib/utils/copy";
 
 type JwtResult = {
@@ -55,7 +54,9 @@ function toNumber(value: unknown): number | null {
 function decodeJwt(token: string): JwtResult {
   const parts = token.trim().split(".");
   if (parts.length !== 3) {
-    throw new Error(`Not a valid JWT — expected 3 dot-separated parts, got ${parts.length}`);
+    throw new Error(
+      `That doesn't look like a token. A token has 3 parts separated by dots, but this has ${parts.length}.`,
+    );
   }
 
   const [headerB64, payloadB64, signature] = parts;
@@ -119,7 +120,9 @@ function relativeTime(date: Date): string {
 }
 
 export function JwtDecoderTool() {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjQxMDI0NDQ4MDB9.4pcPyMD09olPSyXnrIAnLn5S0RiHqZ4nHVv5bFwKZWQ",
+  );
   const [showFullSignature, setShowFullSignature] = useState(false);
 
   const { state, result, error, run, reset } = useToolState<JwtResult>();
@@ -157,7 +160,7 @@ export function JwtDecoderTool() {
     setInput("");
     setShowFullSignature(false);
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   const handleTryExample = () =>
@@ -170,49 +173,53 @@ export function JwtDecoderTool() {
       ? `${data.signature.slice(0, 100)}…`
       : (data?.signature ?? "");
 
+  useToolShortcuts({ onCopy: data ? handleCopy : undefined, onReset: handleReset });
+
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors disabled:opacity-50";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="border-line bg-secondary/40 text-muted-foreground rounded-md border p-3 text-xs leading-relaxed">
-        <span className="text-foreground font-medium">Decode only. </span>
-        This tool decodes header and payload but does NOT verify the signature. Never trust the
-        contents of a JWT without verifying it on your server.
-      </div>
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="JWT" action={<TryExample onLoad={handleTryExample} />}>
+        <div className="border-line bg-secondary/40 text-muted-foreground mb-3 rounded-md border p-3 text-xs leading-relaxed">
+          <span className="text-foreground font-medium">Decode only. </span>
+          This tool decodes header and payload but does NOT verify the signature. Never trust the
+          contents of a JWT without verifying it on your server.
+        </div>
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleTryExample}
-          className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
-        >
-          Try an example (valid JWT)
-        </button>
-      </div>
+        <TextareaInput
+          value={input}
+          onChange={setInput}
+          placeholder="Paste a token here — it has 3 parts separated by dots…"
+          hint="The token is read as you type. Its contents are not checked for trust."
+          label="Token to read"
+          id="jwt-input"
+          mono
+          minRows={5}
+          disabled={isProcessing}
+        />
+      </InputPanel>
 
-      <TextareaInput
-        value={input}
-        onChange={setInput}
-        placeholder="Paste a JWT — three base64url parts separated by dots…"
-        mono
-        minRows={5}
-        disabled={isProcessing}
-      />
-
-      <ActionBar
-        onCopy={data ? handleCopy : undefined}
-        onReset={handleReset}
-        copyDisabled={isProcessing || !data}
-        resetDisabled={false}
-      />
-
-      <div>
-        <p className="text-muted-foreground mb-2 font-mono text-[11px] tracking-[0.14em] uppercase">
-          Output
-        </p>
-        {state === "processing" ? (
-          <ProcessingIndicator />
-        ) : state === "error" ? (
-          <ErrorPanel message={error ?? "Unknown error"} />
-        ) : state === "success" && data ? (
+      <OutputPanel
+        state={state}
+        status="READY"
+        emptyIcon="⬢"
+        emptyTitle="Decoded JWT header and payload will appear here"
+        emptyHint="Paste a token above. Decoding happens automatically"
+        errorMessage={error ?? "Unknown error"}
+        action={
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleCopy} disabled={!data} className={ghostButton}>
+              <Copy className="h-3 w-3" />
+              Copy
+            </button>
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
+          </div>
+        }
+      >
+        {data ? (
           <div className="flex flex-col gap-4">
             {data.isExpired !== null || data.expiresAt || data.issuedAt || data.notBefore ? (
               <div>
@@ -318,13 +325,8 @@ export function JwtDecoderTool() {
               </p>
             </div>
           </div>
-        ) : (
-          <OutputEmpty
-            message="Decoded JWT header and payload will appear here."
-            hint="Paste a token above. Decoding happens automatically."
-          />
-        )}
-      </div>
+        ) : null}
+      </OutputPanel>
     </div>
   );
 }

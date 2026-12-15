@@ -35,7 +35,7 @@ const details = [
 export default function ContactPage() {
   return (
     <main className="flex-1">
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 md:pt-28 md:pb-24">
+      <section className="mx-auto max-w-6xl px-4 pt-20 pb-16 md:px-6 md:pt-28 md:pb-24">
         <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
           Contact
         </p>
@@ -48,7 +48,7 @@ export default function ContactPage() {
         </p>
       </section>
 
-      <section className="border-line mx-auto max-w-6xl border-t px-6 py-16">
+      <section className="border-line mx-auto max-w-6xl border-t px-4 py-12 md:px-6 md:py-16">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
@@ -91,7 +91,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section className="border-line mx-auto max-w-6xl border-t px-6 py-16 text-center">
+      <section className="border-line mx-auto max-w-6xl border-t px-4 py-12 text-center md:px-6 md:py-16">
         <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
           Prefer to browse first?
         </h2>

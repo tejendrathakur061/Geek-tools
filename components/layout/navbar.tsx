@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, Search } from "lucide-react";
+import { Keyboard, Menu, Search } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { OPEN_COMMAND_PALETTE_EVENT } from "@/components/search/command-palette-provider";
+import { OPEN_SHORTCUTS_DIALOG_EVENT } from "@/components/layout/shortcuts-dialog";
 
 const navItems = [
   { label: "Tools", href: "/tools" },
@@ -23,7 +25,7 @@ export function Navbar() {
 
   return (
     <header className="bg-background border-line sticky top-0 z-50 border-b">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-8">
         <div className="flex items-center gap-8">
           <Link href="/" className="text-xl font-bold tracking-[-0.02em]">
             GeekTools<span className="text-primary">.</span>
@@ -43,14 +45,26 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-lg"
+            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SHORTCUTS_DIALOG_EVENT))}
+            className="text-muted-foreground hover:text-foreground hidden md:inline-flex"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+          >
+            <Keyboard className="h-4 w-4" />
+          </Button>
           <button
             type="button"
             onClick={openPalette}
-            className="border-line text-muted-foreground hover:border-line-strong hover:text-foreground flex h-9 items-center gap-2 rounded-md border px-3 text-xs transition-colors"
+            aria-label="Search tools"
+            className="border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 flex h-9 items-center gap-2 rounded-md border px-2.5 text-xs transition-colors"
           >
             <Search className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Search</span>
-            <kbd className="font-mono text-[10px]">⌘K</kbd>
+            <Kbd size="sm">⌘K</Kbd>
           </button>
 
           <ThemeToggle />
@@ -79,7 +93,7 @@ export function Navbar() {
                 >
                   <Search className="h-4 w-4 shrink-0" />
                   <span className="flex-1 text-left">Search tools…</span>
-                  <kbd className="font-mono text-[10px]">⌘K</kbd>
+                  <Kbd size="sm">⌘K</Kbd>
                 </button>
 
                 <nav className="mt-4 flex flex-col">

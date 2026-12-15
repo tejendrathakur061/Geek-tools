@@ -11,7 +11,7 @@ export function ToolFaq({ faqs }: { faqs: { question: string; answer: string }[]
   }
 
   return (
-    <section className="border-line mx-auto max-w-4xl border-t px-6 py-14">
+    <section className="border-line mx-auto max-w-4xl border-t px-4 py-14 md:px-6">
       <p className="text-muted-foreground font-mono text-[11px] tracking-[0.14em] uppercase">FAQ</p>
 
       <div className="divide-line mt-4 divide-y">

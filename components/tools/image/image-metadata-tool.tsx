@@ -1,13 +1,11 @@
 "use client";
 
-import { ImageIcon, Info, MapPin } from "lucide-react";
+import { Download, ImageIcon, Info, MapPin } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import exifr from "exifr";
-import { ActionBar } from "@/components/tools/shared/action-bar";
-import { ErrorPanel } from "@/components/tools/shared/error-panel";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
-import { ProcessingIndicator } from "@/components/tools/shared/processing-indicator";
+import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
@@ -43,7 +41,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("Failed to load image"));
+      reject(new Error("We couldn't open that image. Try another file."));
     };
     image.src = url;
   });
@@ -163,7 +161,7 @@ export function ImageMetadataTool() {
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas not supported");
+      if (!ctx) throw new Error("This browser can't edit images. Try another browser.");
 
       if (source.type === "image/jpeg" || source.type === "image/jpg") {
         ctx.fillStyle = "#ffffff";
@@ -194,7 +192,7 @@ export function ImageMetadataTool() {
   const handleDownload = () => {
     if (!result) return;
     downloadBlob(result.blob, result.filename);
-    toast.success("Downloaded");
+    toast.success(`Downloaded as ${result.filename}`);
   };
 
   const handleReset = () => {
@@ -203,7 +201,7 @@ export function ImageMetadataTool() {
     setHasMetadata(false);
     setMode("view");
     reset();
-    toast.success("Reset");
+    toast.success("Cleared");
   };
 
   // Build grouped entries
@@ -226,191 +224,212 @@ export function ImageMetadataTool() {
 
   const totalFields = commonEntries.length + gpsEntries.length + otherEntries.length;
 
-  return (
-    <div className="flex flex-col gap-4">
-      <FileDropzone
-        accept="image/png,image/jpeg,image/jpg,image/webp,.png,.jpg,.jpeg,.webp"
-        multiple={false}
-        maxSizeMB={20}
-        onFiles={handleFiles}
-        label="Drop an image here or click to browse"
-        hint="PNG, JPEG, or WebP up to 20MB"
-        disabled={isProcessing || parsing}
-      />
+  const ghostButton =
+    "text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors disabled:opacity-50";
 
-      {file ? (
-        <div className="border-line bg-card flex items-center gap-3 rounded-md border p-3">
-          <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">{file.name}</p>
-            <p className="text-muted-foreground font-mono text-xs">
-              {formatBytes(file.size)} · {file.type || "image"}
+  return (
+    <div className="flex flex-col gap-6">
+      <InputPanel label="INPUT" sublabel="IMAGE">
+        <FileDropzone
+          accept="image/png,image/jpeg,image/jpg,image/webp,.png,.jpg,.jpeg,.webp"
+          multiple={false}
+          maxSizeMB={20}
+          onFiles={handleFiles}
+          label="Drop an image here or click to browse"
+          hint="PNG, JPEG, or WebP up to 20MB. We read camera details and location data — nothing is uploaded."
+          disabled={isProcessing || parsing}
+        />
+
+        {file ? (
+          <div className="border-line bg-background mt-3 flex items-center gap-3 rounded-md border p-3">
+            <ImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">{file.name}</p>
+              <p className="text-muted-foreground font-mono text-xs">
+                {formatBytes(file.size)} · {file.type || "image"}
+              </p>
+            </div>
+            {hasGps ? (
+              <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                <MapPin className="h-3.5 w-3.5" />
+                Location data
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {file && !parsing && !hasMetadata ? (
+          <div className="border-line bg-background text-muted-foreground mt-3 flex items-center gap-2 rounded-md border p-3 text-xs">
+            <Info className="h-3.5 w-3.5 shrink-0" />
+            <span>No EXIF metadata found in this image.</span>
+          </div>
+        ) : null}
+
+        {file ? (
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setMode("view")}
+              disabled={isProcessing}
+              className={segmentedClass(mode === "view")}
+            >
+              View metadata
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("remove")}
+              disabled={isProcessing}
+              className={segmentedClass(mode === "remove")}
+            >
+              Remove metadata
+            </button>
+          </div>
+        ) : null}
+
+        {file && mode === "remove" ? (
+          <div className="text-muted-foreground mt-3 flex flex-col gap-2 text-xs">
+            <p>
+              This creates a clean copy with all metadata removed. The image content stays
+              identical.
+            </p>
+            <p>
+              EXIF, XMP, IPTC, GPS coordinates, thumbnails, and any embedded comments are stripped.
             </p>
           </div>
-          {hasGps ? (
-            <span className="text-muted-foreground flex items-center gap-1 text-xs">
-              <MapPin className="h-3.5 w-3.5" />
-              Contains location data
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+      </InputPanel>
 
-      {file && !parsing && !hasMetadata ? (
-        <div className="border-line bg-card text-muted-foreground flex items-center gap-2 rounded-md border p-3 text-xs">
-          <Info className="h-3.5 w-3.5 shrink-0" />
-          <span>No EXIF metadata found in this image.</span>
-        </div>
-      ) : null}
-
-      {file ? (
-        <div className="flex gap-2">
+      {file && mode === "remove" ? (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setMode("view")}
-            disabled={isProcessing}
-            className={segmentedClass(mode === "view")}
-          >
-            View metadata
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("remove")}
-            disabled={isProcessing}
-            className={segmentedClass(mode === "remove")}
+            onClick={handleStrip}
+            disabled={!file || isProcessing}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50"
           >
             Remove metadata
           </button>
-        </div>
-      ) : null}
-
-      {file && mode === "view" ? (
-        parsing ? (
-          <ProcessingIndicator label="READING METADATA…" />
-        ) : hasMetadata && metadata ? (
-          <div className="border-line bg-card flex flex-col gap-3 rounded-md border p-4">
-            <p className="text-xs font-medium">
-              {totalFields} metadata field{totalFields === 1 ? "" : "s"} found
-            </p>
-
-            {commonEntries.length > 0 ? (
-              <div>
-                <p className="text-muted-foreground mb-1 text-xs font-medium">Common</p>
-                <div className="divide-line divide-y">
-                  {commonEntries.map(([key, value]) => (
-                    <div
-                      key={key}
-                      className="flex items-start justify-between gap-3 py-1.5 text-xs"
-                    >
-                      <span className="text-muted-foreground">{key}</span>
-                      <span className="text-foreground text-right font-mono">
-                        {formatValue(value)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {gpsEntries.length > 0 ? (
-              <div>
-                <p className="text-muted-foreground mb-1 flex items-center gap-1 text-xs font-medium">
-                  <MapPin className="h-3.5 w-3.5" />
-                  Location
-                </p>
-                <div className="divide-line divide-y">
-                  {gpsEntries.map(([key, value]) => (
-                    <div
-                      key={key}
-                      className="flex items-start justify-between gap-3 py-1.5 text-xs"
-                    >
-                      <span className="text-muted-foreground">{key}</span>
-                      <span className="text-foreground text-right font-mono">
-                        {formatValue(value)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {otherEntries.length > 0 ? (
-              <div>
-                <p className="text-muted-foreground mb-1 text-xs font-medium">Other</p>
-                <div className="divide-line divide-y">
-                  {otherEntries.map(([key, value]) => (
-                    <div
-                      key={key}
-                      className="flex items-start justify-between gap-3 py-1.5 text-xs"
-                    >
-                      <span className="text-muted-foreground">{key}</span>
-                      <span className="text-foreground text-right font-mono break-all whitespace-pre-wrap">
-                        {formatValue(value)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <div className="border-line bg-card rounded-md border p-8 text-center">
-            <p className="text-sm font-medium">No EXIF metadata</p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              This image has no metadata to view. You can still strip any embedded data by switching
-              to Remove mode.
-            </p>
-          </div>
-        )
-      ) : null}
-
-      {file && mode === "remove" ? (
-        <div className="border-line bg-card flex flex-col gap-3 rounded-md border p-4">
-          <p className="text-muted-foreground text-xs">
-            This creates a clean copy with all metadata removed. The image content stays identical.
-          </p>
-          <p className="text-muted-foreground text-xs">
-            EXIF, XMP, IPTC, GPS coordinates, thumbnails, and any embedded comments are stripped.
-          </p>
-
-          <ActionBar
-            onDownload={handleDownload}
-            onReset={handleReset}
-            downloadDisabled={!result || isProcessing}
-            resetDisabled={isProcessing}
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={isProcessing}
+            className="text-muted-foreground hover:text-foreground h-9 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
           >
-            <button
-              type="button"
-              onClick={handleStrip}
-              disabled={!file || isProcessing}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Strip metadata
-            </button>
-          </ActionBar>
-
-          <div>
-            {isProcessing ? <ProcessingIndicator label="STRIPPING…" /> : null}
-
-            {state === "success" && result ? (
-              <div className="flex flex-col gap-1">
-                <p className="text-sm">Clean copy ready · {formatBytes(result.newSize)}</p>
-                <p className="text-muted-foreground text-xs">
-                  Metadata stripped. Click Download to save.
-                </p>
-              </div>
-            ) : null}
-
-            {state === "error" ? <ErrorPanel message={error ?? "Unknown error"} /> : null}
-          </div>
+            Reset
+          </button>
         </div>
       ) : null}
 
-      {state === "idle" && !file ? (
-        <p className="text-muted-foreground py-8 text-center text-xs">
-          Add an image to view or strip its metadata.
-        </p>
-      ) : null}
+      <OutputPanel
+        state={!file ? "idle" : mode === "view" ? (parsing ? "processing" : "success") : state}
+        status="READY"
+        emptyIcon="▤"
+        emptyTitle="Image details will appear here"
+        emptyHint="Upload an image to see its hidden details"
+        errorMessage={error ?? "Unknown error"}
+        processingLabel={mode === "view" ? "Reading metadata…" : "Stripping…"}
+        action={
+          <div className="flex items-center gap-1">
+            {mode === "remove" ? (
+              <button type="button" onClick={handleDownload} className={ghostButton}>
+                <Download className="h-3 w-3" />
+                Download
+              </button>
+            ) : null}
+            <button type="button" onClick={handleReset} className={ghostButton}>
+              Reset
+            </button>
+          </div>
+        }
+      >
+        {file && mode === "view" ? (
+          hasMetadata && metadata ? (
+            <div className="border-line bg-background flex flex-col gap-3 rounded-md border p-4">
+              <p className="text-xs font-medium">
+                {totalFields} metadata field{totalFields === 1 ? "" : "s"} found
+              </p>
+
+              {commonEntries.length > 0 ? (
+                <div>
+                  <p className="text-muted-foreground mb-1 text-xs font-medium">Common</p>
+                  <div className="divide-line divide-y">
+                    {commonEntries.map(([key, value]) => (
+                      <div
+                        key={key}
+                        className="flex items-start justify-between gap-3 py-1.5 text-xs"
+                      >
+                        <span className="text-muted-foreground">{key}</span>
+                        <span className="text-foreground text-right font-mono">
+                          {formatValue(value)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {gpsEntries.length > 0 ? (
+                <div>
+                  <p className="text-muted-foreground mb-1 flex items-center gap-1 text-xs font-medium">
+                    <MapPin className="h-3.5 w-3.5" />
+                    Location
+                  </p>
+                  <div className="divide-line divide-y">
+                    {gpsEntries.map(([key, value]) => (
+                      <div
+                        key={key}
+                        className="flex items-start justify-between gap-3 py-1.5 text-xs"
+                      >
+                        <span className="text-muted-foreground">{key}</span>
+                        <span className="text-foreground text-right font-mono">
+                          {formatValue(value)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {otherEntries.length > 0 ? (
+                <div>
+                  <p className="text-muted-foreground mb-1 text-xs font-medium">Other</p>
+                  <div className="divide-line divide-y">
+                    {otherEntries.map(([key, value]) => (
+                      <div
+                        key={key}
+                        className="flex items-start justify-between gap-3 py-1.5 text-xs"
+                      >
+                        <span className="text-muted-foreground">{key}</span>
+                        <span className="text-foreground text-right font-mono break-all whitespace-pre-wrap">
+                          {formatValue(value)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="py-6 text-center">
+              <p className="text-sm font-medium">No EXIF metadata</p>
+              <p className="text-muted-foreground mt-1 text-xs">
+                This image has no metadata to view. You can still strip any embedded data by
+                switching to Remove metadata.
+              </p>
+            </div>
+          )
+        ) : null}
+
+        {file && mode === "remove" && result ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-sm">Clean copy ready · {formatBytes(result.newSize)}</p>
+            <p className="text-muted-foreground text-xs">
+              Metadata stripped. Click Download above to save.
+            </p>
+          </div>
+        ) : null}
+      </OutputPanel>
     </div>
   );
 }

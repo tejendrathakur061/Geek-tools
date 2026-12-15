@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 export function ProcessingIndicator({
   progress,
   label = "PROCESSING…",
@@ -7,7 +9,15 @@ export function ProcessingIndicator({
   progress?: number | null;
   label?: string;
 }) {
+  const [visible, setVisible] = useState(false);
   const hasProgress = typeof progress === "number";
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
 
   return (
     <div className="flex flex-col items-center gap-3 py-10">
