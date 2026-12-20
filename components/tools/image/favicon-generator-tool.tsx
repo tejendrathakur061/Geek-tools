@@ -3,7 +3,6 @@
 import { Download, ImageIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import JSZip from "jszip";
 
 import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
@@ -87,6 +86,7 @@ export function FaviconGeneratorTool() {
     const source = file;
 
     await run(async () => {
+      const { default: JSZip } = await import("jszip");
       const img = await loadImage(source);
       const zip = new JSZip();
       const files: Array<{ name: string; size: number }> = [];

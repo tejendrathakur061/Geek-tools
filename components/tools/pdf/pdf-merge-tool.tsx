@@ -1,6 +1,6 @@
 "use client";
 
-import { PDFDocument } from "pdf-lib";
+import type { PDFDocument } from "pdf-lib";
 import { ArrowDown, ArrowUp, Download, FileText, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -103,6 +103,7 @@ export function PdfMergeTool() {
     const selected = [...files];
 
     await run(async () => {
+      const { PDFDocument } = await import("pdf-lib");
       const merged = await PDFDocument.create();
       const pageCounts: number[] = [];
       const sources: (PDFDocument | null)[] = [];

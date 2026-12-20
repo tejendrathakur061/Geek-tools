@@ -1,10 +1,18 @@
 import type { MetadataRoute } from "next";
-import { tools } from "@/lib/tools/registry";
+import { tools } from "@/lib/tools/catalog";
+import { categories } from "@/lib/tools/categories";
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://geektools.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+
+  const categoryEntries: MetadataRoute.Sitemap = categories.map((cat) => ({
+    url: `${baseUrl}/tools/${cat.id}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
 
   const staticEntries: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
@@ -22,5 +30,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticEntries, ...toolEntries];
+  return [...staticEntries, ...categoryEntries, ...toolEntries];
 }

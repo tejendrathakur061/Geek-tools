@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { categories } from "@/lib/tools/categories";
-import { getToolsByCategory, searchTools } from "@/lib/tools/registry";
+import { getToolsByCategory, searchTools } from "@/lib/tools/catalog";
 import { ToolCard } from "./tool-card";
 
 const pillClass =
-  "text-xs px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors";
+  "rounded-md border border-[#eef0f6] dark:border-[#1e293b] bg-white dark:bg-[#131a2a] px-3 py-1.5 text-xs text-[#64748b] dark:text-[#94a3b8] hover:border-[#4f46e5] hover:text-[#4f46e5] transition-colors dark:hover:border-[#818cf8] dark:hover:text-[#818cf8]";
 const gridClass = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
 export function AllToolsView() {
@@ -44,15 +44,15 @@ export function AllToolsView() {
   return (
     <div className="mx-auto mt-6 max-w-6xl px-4 pb-20 md:px-6">
       <div className="relative">
-        <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748b] dark:text-[#94a3b8]" />
         <input
           ref={inputRef}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search tools"
-          placeholder="Search tools…"
-          className="border-line bg-card placeholder:text-muted-foreground focus:border-line-strong focus-visible:ring-ring h-10 w-full rounded-md border pr-3 pl-9 text-sm focus:outline-none focus-visible:ring-2"
+          placeholder="Search 35+ free tools…"
+          className="h-10 w-full rounded-xl border border-[#eef0f6] bg-white pr-3 pl-9 text-sm text-[#0f172a] transition-all duration-150 placeholder:text-[#707375] focus:border-[#4f46e5] focus:ring-2 focus:ring-[#4f46e5]/40 focus:outline-none dark:border-[#1e293b] dark:bg-[#131a2a] dark:text-[#94a3b8] dark:text-[#f1f5f9]"
         />
       </div>
 
@@ -83,18 +83,18 @@ export function AllToolsView() {
             return (
               <section key={category.id} id={category.id} className="mt-10 scroll-mt-16 sm:mt-14">
                 <div className="mb-4 flex items-center gap-3">
-                  <span className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
+                  <span className="text-xs font-medium tracking-wide text-[#707375] uppercase dark:text-[#94a3b8]">
                     {category.name}
                   </span>
-                  <div className="bg-line h-px flex-1" />
-                  <span className="text-muted-foreground/60 font-mono text-[10px]">
+                  <div className="h-px flex-1 bg-[#eef0f6]" />
+                  <span className="text-xs text-[#64748b] dark:text-[#94a3b8]/60">
                     {categoryTools.length} tools
                   </span>
                 </div>
 
                 <div className={gridClass}>
-                  {categoryTools.map((tool, index) => (
-                    <ToolCard key={tool.id} tool={tool} index={index} />
+                  {categoryTools.map((tool) => (
+                    <ToolCard key={tool.id} tool={tool} />
                   ))}
                 </div>
               </section>
@@ -110,22 +110,22 @@ export function AllToolsView() {
 
           {results.length > 0 ? (
             <div className={`${gridClass} mt-4`}>
-              {results.map((tool, index) => (
-                <ToolCard key={tool.id} tool={tool} index={index} />
+              {results.map((tool) => (
+                <ToolCard key={tool.id} tool={tool} />
               ))}
             </div>
           ) : (
-            <div className="border-line mt-4 flex flex-col items-start gap-3 rounded-md border p-10">
-              <p className="text-muted-foreground font-mono text-[11px] tracking-[0.14em] uppercase">
-                NO MATCHES
+            <div className="mt-4 flex flex-col items-start gap-3 rounded-xl border border-[#eef0f6] bg-white p-10 dark:border-[#1e293b] dark:bg-[#131a2a]">
+              <p className="text-xs font-medium tracking-wide text-[#707375] uppercase dark:text-[#94a3b8]">
+                No matches
               </p>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-[#64748b] dark:text-[#94a3b8]">
                 Nothing in the catalog matches &ldquo;{search}&rdquo;.
               </p>
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="text-foreground text-sm underline underline-offset-4"
+                className="text-sm text-[#4f46e5] underline underline-offset-4 transition-colors hover:text-[#4f46e5] dark:hover:text-[#818cf8]"
               >
                 Clear search
               </button>

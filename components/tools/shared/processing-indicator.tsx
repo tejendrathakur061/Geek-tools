@@ -22,7 +22,9 @@ export function ProcessingIndicator({
   return (
     <div className="flex flex-col items-center gap-3 py-10">
       <div className="border-muted border-t-foreground h-6 w-6 animate-spin rounded-full border-2" />
-      <p className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">{label}</p>
+      <p className="text-xs font-medium tracking-wide text-[#707375] uppercase dark:text-[#94a3b8]">
+        {label}
+      </p>
 
       {hasProgress ? (
         <div className="bg-secondary h-1 w-48 overflow-hidden rounded-full">

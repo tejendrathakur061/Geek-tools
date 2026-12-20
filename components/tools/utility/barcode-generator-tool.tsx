@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import JsBarcode from "jsbarcode";
 import { Download } from "lucide-react";
 import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
 import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
@@ -63,7 +62,7 @@ export function BarcodeGeneratorTool() {
   const validationError = validate(text, format);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    const timer = window.setTimeout(async () => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const value = text.trim();
@@ -78,6 +77,7 @@ export function BarcodeGeneratorTool() {
         return;
       }
       try {
+        const { default: JsBarcode } = await import("jsbarcode");
         JsBarcode(canvas, value, {
           format,
           width,
@@ -118,10 +118,11 @@ export function BarcodeGeneratorTool() {
     }, "image/png");
   };
 
-  const handleDownloadSvg = () => {
+  const handleDownloadSvg = async () => {
     const value = text.trim();
     if (value === "" || validationError) return;
     try {
+      const { default: JsBarcode } = await import("jsbarcode");
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       JsBarcode(svg, value, {
         format,
@@ -287,7 +288,7 @@ export function BarcodeGeneratorTool() {
         }
       >
         {previewUrl ? (
-          <div className="border-line flex items-center justify-center rounded-md border bg-white p-4">
+          <div className="border-line flex items-center justify-center rounded-md border bg-white p-4 dark:bg-[#0f172a]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={previewUrl} alt="Barcode preview" className="max-w-full" />
           </div>

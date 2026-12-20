@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { passwordStrength } from "check-password-strength";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CopyIconButton } from "@/components/tools/shared/copy-icon-button";
 import { Copy, Download } from "lucide-react";
@@ -72,7 +71,20 @@ function strengthDot(value: string): string {
   return "bg-emerald-500";
 }
 
+type StrengthFn = (typeof import("check-password-strength"))["passwordStrength"];
+
 export function PasswordGeneratorTool() {
+  const [strengthFn, setStrengthFn] = useState<StrengthFn | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void import("check-password-strength").then(({ passwordStrength }) => {
+      if (!cancelled) setStrengthFn(() => passwordStrength);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [length, setLength] = useState(16);
   const [useLowercase, setUseLowercase] = useState(true);
   const [useUppercase, setUseUppercase] = useState(true);
@@ -290,7 +302,7 @@ export function PasswordGeneratorTool() {
       >
         <div className="flex flex-col gap-2">
           {passwords.map((password, index) => {
-            const strength = passwordStrength(password);
+            const strength = strengthFn ? strengthFn(password) : null;
             return (
               <div
                 key={`${password}-${index}`}
@@ -298,9 +310,13 @@ export function PasswordGeneratorTool() {
               >
                 <code className="flex-1 font-mono text-sm break-all select-all">{password}</code>
                 <div className="flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${strengthDot(strength.value)}`} />
-                  <span className={`text-xs ${strengthColor(strength.value)}`}>
-                    {strength.value}
+                  <span
+                    className={`h-2 w-2 rounded-full ${strength ? strengthDot(strength.value) : "bg-secondary"}`}
+                  />
+                  <span
+                    className={`text-xs ${strength ? strengthColor(strength.value) : "text-muted-foreground"}`}
+                  >
+                    {strength ? strength.value : "Checking…"}
                   </span>
                 </div>
                 <CopyIconButton

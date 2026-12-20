@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { Tool } from "@/lib/tools/types";
-import { ToolEmptyState } from "@/components/tools/shared/tool-empty-state";
+import type { ToolMeta } from "@/lib/tools/catalog";
 import { ToolShell } from "@/components/tools/shared/tool-shell";
 import { ToolDynamic } from "@/components/tools/shared/tool-dynamic";
-import { getToolBySlug, tools } from "@/lib/tools/registry";
+import { getToolBySlug, tools } from "@/lib/tools/catalog";
 
 type PageProps = {
   params: Promise<{ category: string; slug: string }>;
@@ -34,39 +33,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-function buildStructuredData(tool: Tool) {
-  if (tool.component) {
-    return {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: tool.name,
-      description: tool.description,
-      applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Any (browser-based)",
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD",
-      },
-    };
-  }
-
-  if (tool.faqs && tool.faqs.length > 0) {
-    return {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: tool.faqs.map((faq) => ({
-        "@type": "Question",
-        name: faq.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: faq.answer,
-        },
-      })),
-    };
-  }
-
-  return null;
+function buildStructuredData(tool: ToolMeta) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: tool.name,
+    description: tool.description,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Any (browser-based)",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+  };
 }
 
 export default async function ToolPage({ params }: PageProps) {
@@ -91,7 +71,7 @@ export default async function ToolPage({ params }: PageProps) {
       ) : null}
 
       <ToolShell tool={tool}>
-        {tool.component ? <ToolDynamic slug={tool.slug} /> : <ToolEmptyState tool={tool} />}
+        <ToolDynamic slug={tool.slug} />
       </ToolShell>
     </>
   );

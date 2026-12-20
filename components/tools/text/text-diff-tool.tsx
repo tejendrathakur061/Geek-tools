@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { diffLines, type Change } from "diff";
+import type { Change } from "diff";
 import { toast } from "sonner";
 import { Copy, Download } from "lucide-react";
 import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
@@ -161,7 +161,8 @@ export function TextDiffTool() {
       return;
     }
     const timer = setTimeout(() => {
-      run(() => {
+      run(async () => {
+        const { diffLines } = await import("diff");
         const result = diffLines(original, modified);
         return { changes: result };
       });

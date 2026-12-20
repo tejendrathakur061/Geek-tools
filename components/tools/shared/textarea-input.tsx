@@ -33,13 +33,16 @@ export function TextareaInput({
   return (
     <div className="w-full">
       {label ? (
-        <label htmlFor={id} className="text-muted-foreground mb-2 block text-xs font-medium">
+        <label
+          htmlFor={id}
+          className="mb-2 block text-xs font-medium text-[#707375] dark:text-[#94a3b8]"
+        >
           {label}
         </label>
       ) : null}
 
       {hint ? (
-        <p id={hintId} className="text-muted-foreground mb-2 text-xs">
+        <p id={hintId} className="mb-2 text-xs text-[#707375] dark:text-[#94a3b8]">
           {hint}
         </p>
       ) : null}
@@ -54,8 +57,10 @@ export function TextareaInput({
         disabled={disabled}
         aria-invalid={ariaInvalid ?? Boolean(error)}
         aria-describedby={error ? errorId : hint ? hintId : undefined}
-        className={`text-foreground placeholder:text-muted-foreground bg-card focus:border-line-strong focus:ring-ring/40 w-full resize-y rounded-md border px-3 py-2.5 text-sm leading-relaxed transition-all duration-150 outline-none focus:ring-2 disabled:opacity-50 ${
-          error ? "border-destructive" : "border-line"
+        className={`w-full resize-y rounded-xl border bg-white px-3 py-2.5 text-base leading-relaxed text-[#333333] placeholder-[#707375] transition-all duration-150 outline-none focus:ring-2 disabled:opacity-50 sm:text-sm dark:bg-[#0f172a] dark:text-[#f1f5f9] ${
+          error
+            ? "border-[#dc2626] focus:border-[#dc2626] focus:ring-[#dc2626]/40"
+            : "border-[#e5e5e5] focus:border-[#f66213] focus:ring-[#f66213]/40 dark:border-[#334155]"
         } ${mono ? "font-mono" : ""}`}
       />
 

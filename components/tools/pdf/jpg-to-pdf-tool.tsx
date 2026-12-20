@@ -1,6 +1,5 @@
 "use client";
 
-import { PDFDocument } from "pdf-lib";
 import { ArrowDown, ArrowUp, Download, ImagePlus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -119,6 +118,7 @@ export function JpgToPdfTool() {
     const selected = [...files];
 
     await run(async () => {
+      const { PDFDocument } = await import("pdf-lib");
       const pdf = await PDFDocument.create();
 
       for (let index = 0; index < selected.length; index += 1) {

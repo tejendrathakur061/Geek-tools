@@ -9,7 +9,7 @@ export async function GET() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#d97706",
+        backgroundColor: "#f66213",
         color: "#ffffff",
         fontSize: 256,
         fontWeight: 700,

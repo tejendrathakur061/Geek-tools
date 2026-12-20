@@ -1,6 +1,5 @@
 "use client";
 
-import { PDFDocument } from "pdf-lib";
 import { ArrowDown, ArrowUp, Download, ImageIcon, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -201,6 +200,7 @@ export function ImagesToPdfTool() {
     const margins = MARGIN_POINTS[margin];
 
     await run(async () => {
+      const { PDFDocument } = await import("pdf-lib");
       const pdf = await PDFDocument.create();
 
       for (let index = 0; index < selected.length; index += 1) {

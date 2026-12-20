@@ -3,7 +3,6 @@
 import { Download, ImageIcon, Info, MapPin } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import exifr from "exifr";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
 import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { useToolState } from "@/lib/hooks/use-tool-state";
@@ -127,6 +126,7 @@ export function ImageMetadataTool() {
     setParsing(true);
 
     try {
+      const { default: exifr } = await import("exifr");
       const parsed = await exifr.parse(selected, {
         gps: true,
         exif: true,

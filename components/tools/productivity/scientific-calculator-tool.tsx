@@ -43,10 +43,10 @@ export function ScientificCalculatorTool() {
   const [memory, setMemory] = useState(0);
   const [history, setHistory] = useState<HistoryItem[]>([]);
 
-  const currentValue = (): number => {
+  const currentValue = async (): Promise<number> => {
     if (display.trim() === "") return 0;
     try {
-      return evaluateExpression(transformTrig(display, angleMode === "deg"));
+      return await evaluateExpression(transformTrig(display, angleMode === "deg"));
     } catch {
       return 0;
     }
@@ -85,10 +85,10 @@ export function ScientificCalculatorTool() {
     }
   };
 
-  const evaluate = (expression = display) => {
+  const evaluate = async (expression = display) => {
     if (expression.trim() === "") return;
     try {
-      const value = evaluateExpression(transformTrig(expression, angleMode === "deg"));
+      const value = await evaluateExpression(transformTrig(expression, angleMode === "deg"));
       const formatted = formatResult(value);
       setHistory((prev) =>
         [{ expression, result: formatted, timestamp: Date.now() }, ...prev].slice(0, 20),
@@ -108,8 +108,14 @@ export function ScientificCalculatorTool() {
     evaluate("2+2*3");
   };
 
-  const memoryAdd = () => setMemory((m) => m + currentValue());
-  const memorySubtract = () => setMemory((m) => m - currentValue());
+  const memoryAdd = async () => {
+    const value = await currentValue();
+    setMemory((m) => m + value);
+  };
+  const memorySubtract = async () => {
+    const value = await currentValue();
+    setMemory((m) => m - value);
+  };
   const memoryRecall = () => {
     setDisplay(String(memory));
     setJustEvaluated(false);

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { Download, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
-import Cropper from "react-easy-crop";
+import dynamic from "next/dynamic";
+import type { CropperProps } from "react-easy-crop";
 import "react-easy-crop/react-easy-crop.css";
 import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
@@ -13,6 +14,10 @@ import { useToolState } from "@/lib/hooks/use-tool-state";
 import { downloadBlob } from "@/lib/utils/download";
 import { formatBytes } from "@/lib/utils/format";
 import { getImageExtensionFromMime, validateImageFiles } from "@/lib/utils/image-validate";
+
+const Cropper = dynamic(() => import("react-easy-crop"), {
+  ssr: false,
+}) as unknown as ComponentType<Partial<CropperProps> & Pick<CropperProps, "crop" | "zoom">>;
 
 type CropArea = { x: number; y: number; width: number; height: number };
 

@@ -1,8 +1,6 @@
 "use client";
 
-import JSZip from "jszip";
 import { Download } from "lucide-react";
-import { PDFDocument } from "pdf-lib";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
@@ -155,6 +153,7 @@ export function PdfSplitTool() {
     reset();
 
     try {
+      const { PDFDocument } = await import("pdf-lib");
       const doc = await PDFDocument.load(await selected.arrayBuffer());
       const pages = doc.getPageCount();
 
@@ -183,6 +182,10 @@ export function PdfSplitTool() {
     const requestedRanges = rangesInput;
 
     await run(async () => {
+      const [{ PDFDocument }, { default: JSZip }] = await Promise.all([
+        import("pdf-lib"),
+        import("jszip"),
+      ]);
       const bytes = await source.arrayBuffer();
       const src = await PDFDocument.load(bytes);
       const total = src.getPageCount();

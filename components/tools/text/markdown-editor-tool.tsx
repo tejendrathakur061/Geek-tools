@@ -1,8 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { marked } from "marked";
-import DOMPurify from "dompurify";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Download } from "lucide-react";
 import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
@@ -42,11 +40,27 @@ console.log(greeting)
 export function MarkdownEditorTool() {
   const [markdown, setMarkdown] = useState(SAMPLE);
 
-  const html = useMemo(() => {
-    if (!markdown.trim()) return "";
-    const raw = marked.parse(markdown, { gfm: true, breaks: true }) as string;
-    if (typeof window === "undefined") return "";
-    return DOMPurify.sanitize(raw);
+  const [html, setHtml] = useState("");
+
+  useEffect(() => {
+    if (!markdown.trim()) {
+      setHtml("");
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const [{ marked }, { default: DOMPurify }] = await Promise.all([
+        import("marked"),
+        import("dompurify"),
+      ]);
+      const raw = marked.parse(markdown, { gfm: true, breaks: true }) as string;
+      const clean = DOMPurify.sanitize(raw);
+      if (!cancelled) setHtml(clean);
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [markdown]);
 
   const handleCopy = async () => {

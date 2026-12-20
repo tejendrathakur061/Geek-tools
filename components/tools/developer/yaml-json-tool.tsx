@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import * as yaml from "js-yaml";
 import { Copy, Download } from "lucide-react";
 import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { TryExample } from "@/components/tools/shared/try-example";
@@ -20,13 +19,14 @@ export function YamlJsonTool() {
 
   const isYamlToJson = mode === "yaml-to-json";
 
-  const handleConvert = () => {
+  const handleConvert = async () => {
     if (input.trim() === "") {
       setError("No input yet. Paste some text and try again.");
       setOutput("");
       return;
     }
     try {
+      const yaml = await import("js-yaml");
       if (isYamlToJson) {
         const obj = yaml.load(input);
         setOutput(JSON.stringify(obj, null, 2));

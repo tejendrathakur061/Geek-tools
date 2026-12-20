@@ -1,6 +1,5 @@
 "use client";
 
-import { PDFDocument } from "pdf-lib";
 import { Download, FileText } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -65,6 +64,7 @@ export function PdfCompressTool() {
     const source = file;
 
     await run(async () => {
+      const { PDFDocument } = await import("pdf-lib");
       const bytes = await source.arrayBuffer();
       const src = await PDFDocument.load(bytes);
       const outBytes = await src.save({ useObjectStreams: true, addDefaultPage: false });

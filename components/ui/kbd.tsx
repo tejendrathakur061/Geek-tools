@@ -3,12 +3,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const kbdVariants = cva(
-  "inline-flex shrink-0 items-center justify-center border border-line-strong/80 border-b-2 bg-secondary/90 font-mono font-medium leading-none text-foreground/80 select-none dark:border-line-strong dark:bg-secondary dark:text-foreground/85",
+  "inline-flex shrink-0 items-center justify-center rounded-md border border-[#e5e5e5] dark:border-[#334155] bg-[#f5f5f5] dark:bg-[#334155] font-medium leading-none text-[#707375] dark:text-[#94a3b8] select-none",
   {
     variants: {
       size: {
-        sm: "h-5 min-w-5 rounded-[4px] px-1.5 text-[10px]",
-        md: "h-6 min-w-6 rounded-[5px] px-1.5 text-[11px]",
+        sm: "h-6 min-w-6 px-1.5 text-[10px]",
+        md: "h-7 min-w-7 px-1.5 text-[11px]",
       },
     },
     defaultVariants: {

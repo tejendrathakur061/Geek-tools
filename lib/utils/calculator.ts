@@ -1,10 +1,19 @@
-import { create, all } from "mathjs";
+async function createMath() {
+  const { create, all } = await import("mathjs");
+  return create(all, { number: "number" });
+}
 
-const math = create(all, {
-  number: "number",
-});
+let mathPromise: ReturnType<typeof createMath> | null = null;
 
-export function evaluateExpression(expression: string): number {
+function getMath() {
+  if (!mathPromise) {
+    mathPromise = createMath();
+  }
+  return mathPromise;
+}
+
+export async function evaluateExpression(expression: string): Promise<number> {
+  const math = await getMath();
   const trimmed = expression.trim();
   if (trimmed === "") {
     throw new Error("Empty expression");

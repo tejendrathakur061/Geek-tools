@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
@@ -23,6 +22,8 @@ async function generate(
   },
 ): Promise<QrResult> {
   if (!text.trim()) throw new Error("Type something to encode, then try again.");
+
+  const { default: QRCode } = await import("qrcode");
 
   const dataURL = await QRCode.toDataURL(text, {
     width: options.size,
@@ -250,7 +251,7 @@ export function QrCodeGeneratorTool() {
       >
         {data ? (
           <div className="flex flex-col items-center gap-4">
-            <div className="border-line rounded-md border bg-white p-6">
+            <div className="border-line rounded-md border bg-white p-6 dark:bg-[#0f172a]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={data.dataURL}

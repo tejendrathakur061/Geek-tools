@@ -14,7 +14,7 @@ export function AdvancedOptions({
 }) {
   return (
     <details className="group" open={defaultOpen}>
-      <summary className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer list-none items-center gap-1 text-xs transition-colors [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground hover:text-foreground inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-xs transition-colors sm:min-h-0 [&::-webkit-details-marker]:hidden">
         <span>{label}</span>
         <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
       </summary>

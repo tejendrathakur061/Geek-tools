@@ -36,6 +36,7 @@ export function CopyIconButton({
       aria-label={ariaLabel}
       className={cn(
         "inline-flex items-center justify-center transition-all duration-150 active:scale-[0.98]",
+        !children && "min-h-10 min-w-10 sm:min-h-0 sm:min-w-0 sm:p-1",
         className,
       )}
     >

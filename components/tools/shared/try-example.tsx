@@ -11,7 +11,7 @@ export function TryExample({
     <button
       type="button"
       onClick={onLoad}
-      className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4 transition-colors"
+      className="text-muted-foreground hover:text-foreground inline-flex items-center text-xs underline underline-offset-4 transition-colors"
     >
       {label} →
     </button>

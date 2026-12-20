@@ -1,8 +1,7 @@
 "use client";
 
 import { Copy, Eye, EyeOff } from "lucide-react";
-import { useMemo, useState } from "react";
-import { passwordStrength } from "check-password-strength";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
 import { TryExample } from "@/components/tools/shared/try-example";
@@ -56,30 +55,47 @@ export function PasswordStrengthTool() {
   const [password, setPassword] = useState("Str0ng!Passw0rd#2024");
   const [showPassword, setShowPassword] = useState(false);
 
-  const analysis = useMemo(() => {
-    if (!password) return null;
-    const strength = passwordStrength(
-      password,
-      STRENGTH_OPTIONS as Parameters<typeof passwordStrength>[1],
-    ) as { id: number; value: string; contains: string[] };
-    const entropy = estimateEntropy(password);
+  const [analysis, setAnalysis] = useState<{
+    strength: { id: number; value: string; contains: string[] };
+    entropy: { bits: number; charsetSize: number };
+    feedback: string[];
+  } | null>(null);
 
-    const feedback: string[] = [];
-    if (password.length < 8) feedback.push("Add more characters — 12+ is a good minimum.");
-    if (!/[A-Z]/.test(password)) feedback.push("Add uppercase letters.");
-    if (!/[a-z]/.test(password)) feedback.push("Add lowercase letters.");
-    if (!/[0-9]/.test(password)) feedback.push("Add numbers.");
-    if (!/[^a-zA-Z0-9]/.test(password)) feedback.push("Add symbols.");
-    if (/password/i.test(password)) feedback.push("Avoid common words like 'password'.");
-    if (/123|abc/i.test(password)) feedback.push("Avoid sequential patterns.");
-    if (/(.)\1{2,}/.test(password)) feedback.push("Avoid repeated characters.");
-    if (/(19|20)\d{2}/.test(password))
-      feedback.push("Avoid including years — they're easy to guess.");
-    if (password.length > 20 && strength.id === 3) {
-      feedback.push("Excellent. Consider this strong.");
+  useEffect(() => {
+    if (!password) {
+      setAnalysis(null);
+      return;
     }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const { passwordStrength } = await import("check-password-strength");
+      const strength = passwordStrength(
+        password,
+        STRENGTH_OPTIONS as Parameters<typeof passwordStrength>[1],
+      ) as { id: number; value: string; contains: string[] };
+      const entropy = estimateEntropy(password);
 
-    return { strength, entropy, feedback };
+      const feedback: string[] = [];
+      if (password.length < 8) feedback.push("Add more characters — 12+ is a good minimum.");
+      if (!/[A-Z]/.test(password)) feedback.push("Add uppercase letters.");
+      if (!/[a-z]/.test(password)) feedback.push("Add lowercase letters.");
+      if (!/[0-9]/.test(password)) feedback.push("Add numbers.");
+      if (!/[^a-zA-Z0-9]/.test(password)) feedback.push("Add symbols.");
+      if (/password/i.test(password)) feedback.push("Avoid common words like 'password'.");
+      if (/123|abc/i.test(password)) feedback.push("Avoid sequential patterns.");
+      if (/(.)\1{2,}/.test(password)) feedback.push("Avoid repeated characters.");
+      if (/(19|20)\d{2}/.test(password))
+        feedback.push("Avoid including years — they're easy to guess.");
+      if (password.length > 20 && strength.id === 3) {
+        feedback.push("Excellent. Consider this strong.");
+      }
+
+      if (!cancelled) setAnalysis({ strength, entropy, feedback });
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [password]);
 
   const handleCopy = async () => {

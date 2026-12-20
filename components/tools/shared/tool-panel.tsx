@@ -14,14 +14,14 @@ export function InputPanel({
   children: ReactNode;
 }) {
   return (
-    <div className="border-line bg-card rounded-md border p-4 md:p-6">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="rounded-2xl border border-[#eef0f6] bg-white p-5 shadow-[0_8px_30px_rgb(79,70,229,0.06)] md:p-6 dark:border-[#1e293b] dark:bg-[#131a2a]">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
+          <span className="text-xs font-medium tracking-wide text-[#64748b] uppercase dark:text-[#94a3b8]">
             {label}
           </span>
           {sublabel ? (
-            <span className="text-muted-foreground/40 font-mono text-[10px]">{sublabel}</span>
+            <span className="text-xs text-[#64748b] dark:text-[#94a3b8]/60">{sublabel}</span>
           ) : null}
         </div>
         {action}
@@ -55,14 +55,14 @@ export function OutputPanel({
   children?: ReactNode;
 }) {
   return (
-    <div className="border-line bg-card rounded-md border p-4 md:p-6">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="rounded-2xl border border-[#eef0f6] bg-white p-5 shadow-[0_8px_30px_rgb(79,70,229,0.06)] md:p-6 dark:border-[#1e293b] dark:bg-[#131a2a]">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
+          <span className="text-xs font-medium tracking-wide text-[#64748b] uppercase dark:text-[#94a3b8]">
             OUTPUT
           </span>
           {state === "success" && status ? (
-            <span className="text-muted-foreground/40 font-mono text-[10px]">· {status}</span>
+            <span className="text-xs text-[#64748b] dark:text-[#94a3b8]/60">· {status}</span>
           ) : null}
         </div>
         {action && state === "success" ? action : null}
@@ -71,13 +71,11 @@ export function OutputPanel({
       {state === "idle" ? (
         <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
           {emptyIcon ? (
-            <div className="text-muted-foreground/30 font-mono text-4xl tracking-tighter">
-              {emptyIcon}
-            </div>
+            <div className="text-4xl text-[#64748b] dark:text-[#94a3b8]/30">{emptyIcon}</div>
           ) : null}
-          <p className="text-muted-foreground text-xs">{emptyTitle}</p>
+          <p className="text-sm text-[#64748b] dark:text-[#94a3b8]">{emptyTitle}</p>
           {emptyHint ? (
-            <p className="text-muted-foreground/60 font-mono text-[10px]">{emptyHint}</p>
+            <p className="text-xs text-[#64748b] dark:text-[#94a3b8]/60">{emptyHint}</p>
           ) : null}
         </div>
       ) : null}

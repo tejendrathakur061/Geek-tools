@@ -1,6 +1,5 @@
 "use client";
 
-import JSZip from "jszip";
 import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -141,7 +140,7 @@ export function PdfToImagesTool() {
     const renderScale = scale;
 
     await run(async () => {
-      const pdfjs = await loadPdfJs();
+      const [{ default: JSZip }, pdfjs] = await Promise.all([import("jszip"), loadPdfJs()]);
       const bytes = await readAsArrayBuffer(source);
       const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
       const doc = await loadingTask.promise;

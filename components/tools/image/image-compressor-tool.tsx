@@ -3,7 +3,6 @@
 import { Download, ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import imageCompression from "browser-image-compression";
 import { AdvancedOptions } from "@/components/tools/shared/advanced-options";
 import { FileDropzone } from "@/components/tools/shared/file-dropzone";
 import { InputPanel, OutputPanel } from "@/components/tools/shared/tool-panel";
@@ -91,6 +90,7 @@ export function ImageCompressorTool() {
     const source = file;
 
     await run(async () => {
+      const { default: imageCompression } = await import("browser-image-compression");
       const options = {
         maxSizeMB: 10,
         maxWidthOrHeight: Math.max(Number(maxWidth) || 1920, Number(maxHeight) || 1920),

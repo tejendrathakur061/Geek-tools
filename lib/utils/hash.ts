@@ -1,5 +1,3 @@
-import { md5 } from "js-md5";
-
 export async function hashText(
   text: string,
   algorithm: "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512",
@@ -12,6 +10,7 @@ export async function hashText(
 }
 
 export async function hashTextMd5(text: string): Promise<string> {
+  const { md5 } = await import("js-md5");
   return md5(text);
 }
 
